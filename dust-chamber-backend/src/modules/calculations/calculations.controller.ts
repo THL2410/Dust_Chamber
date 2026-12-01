@@ -1,3 +1,4 @@
+
 import {
   Controller,
   Post,
@@ -20,6 +21,7 @@ import {
 import { CalculationsService } from './calculations.service';
 import { CreateCalculationDto } from './dto/create-calculation.dto';
 import { UpdateCalculationDto } from './dto/update-calculation.dto';
+import { CompareCalculationDto } from './dto/compare-calculation.dto';
 
 import {
   CurrentUser,
@@ -37,6 +39,7 @@ export class CalculationsController {
     private readonly calcService: CalculationsService,
   ) {}
 
+  // Tính toán xem trước, không lưu DB
   @Post('design/preview')
   @ApiOperation({
     summary: 'Tính toán xem trước, KHÔNG lưu phương án (không tạo lịch sử)',
@@ -46,6 +49,20 @@ export class CalculationsController {
     return this.calcService.preview(dto);
   }
 
+  // So sánh hai lần tính toán xem trước, không lưu DB
+  @Post('compare')
+  @ApiOperation({
+    summary: 'So sánh hai lần tính toán xem trước, KHÔNG lưu DB',
+  })
+  @ApiBody({ type: CompareCalculationDto })
+  async compare(@Body() dto: CompareCalculationDto) {
+    return this.calcService.comparePreview(
+      dto.previous,
+      dto.current,
+    );
+  }
+
+  // Tính toán và lưu phương án thiết kế
   @Post('design')
   @ApiOperation({
     summary: 'Tính toán và lưu phương án thiết kế buồng lắng bụi',

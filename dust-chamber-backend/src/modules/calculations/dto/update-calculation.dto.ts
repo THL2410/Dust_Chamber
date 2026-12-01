@@ -1,5 +1,6 @@
 import { PartialType } from '@nestjs/swagger';
 import { CreateCalculationDto } from './create-calculation.dto';
+import { CompareCalculationDto } from './compare-calculation.dto';
 
 /**
  * Dữ liệu sửa phương án đã lưu: mọi trường đều tùy chọn.

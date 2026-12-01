@@ -3,7 +3,7 @@ import { Type } from 'class-transformer';
 import {
   IsArray, IsBoolean, IsNumber, IsOptional, IsPositive, IsString, Max, Min, ValidateIf, ValidateNested,
 } from 'class-validator';
-
+import { CompareCalculationDto } from './compare-calculation.dto';
 export class ParticleFractionDto {
   @ApiPropertyOptional({ example: 40, description: 'Cận dưới của dải hạt (μm). Bỏ trống thì lấy cận trên của dải liền trước (dải đầu tiên: 0)' })
   @IsOptional() @Type(() => Number) @IsNumber() @Min(0)

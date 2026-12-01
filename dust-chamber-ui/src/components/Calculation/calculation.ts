@@ -478,18 +478,18 @@ export async function compareCalculations(
             body: JSON.stringify({ previous, current }),
         });
     } catch {
-        throw new CalculationApiError('Kh\u00f4ng th\u1ec3 k\u1ebft n\u1ed1i m\u00e1y ch\u1ee7 \u0111\u1ec3 so s\u00e1nh k\u1ebft qu\u1ea3.', 0);
+        throw new CalculationApiError('Không thể kết nối máy chủ để so sánh kết quả.', 0);
     }
 
     const body: unknown = await response.json().catch(() => null);
     if (!response.ok) {
         throw new CalculationApiError(
-            getApiErrorMessage(body) || 'Kh\u00f4ng th\u1ec3 so s\u00e1nh k\u1ebft qu\u1ea3 v\u1edbi ph\u01b0\u01a1ng \u00e1n g\u1ed1c.',
+            getApiErrorMessage(body) || 'Không thể so sánh kết quả với phương án gốc.',
             response.status,
         );
     }
     if (!body || typeof body !== 'object' || !('comparison' in body) || !('current' in body)) {
-        throw new CalculationApiError('Ph\u1ea3n h\u1ed3i so s\u00e1nh t\u1eeb m\u00e1y ch\u1ee7 kh\u00f4ng \u0111\u00fang \u0111\u1ecbnh d\u1ea1ng mong \u0111\u1ee3i.', response.status);
+        throw new CalculationApiError('Phản hồi so sánh từ máy chủ không đúng định dạng mong đợi.', response.status);
     }
     return body as CalculationComparisonResponse;
 }

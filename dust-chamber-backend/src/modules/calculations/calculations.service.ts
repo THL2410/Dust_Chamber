@@ -404,7 +404,7 @@ export class CalculationsService {
     const difference =
       currentEfficiency - previousEfficiency;
 
-    const tolerance = 1e-6;
+    const tolerance = 0.9;
 
     let status:
       | 'INCREASED'
@@ -438,7 +438,7 @@ export class CalculationsService {
   }
 
   /** So sánh hai lần tính toán của phương án mới chưa lưu. */
-  async comparePreview(
+  comparePreview(
     previousDto: CreateCalculationDto,
     currentDto: CreateCalculationDto,
   ) {

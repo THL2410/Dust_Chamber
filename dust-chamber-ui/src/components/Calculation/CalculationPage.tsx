@@ -604,25 +604,12 @@ export default function CalculationPage() {
                                             ? 'bg-rose-50 text-rose-900'
                                             : 'bg-sky-50 text-sky-900'}`}>
                                         {comparison.comparison.message}
-                                        {comparison.comparison.difference != null && (
-                                            <span className="ml-1 font-normal">
-                                                {'(thay \u0111\u1ed5i '}{comparison.comparison.difference > 0 ? '+' : ''}{fmt(comparison.comparison.difference, 3)}{' \u0111i\u1ec3m ph\u1ea7n tr\u0103m)'}
-                                            </span>
-                                        )}
                                     </p>
-                                    {comparison.current.warnings.length > 0 && (
-                                        <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950" role="status">
-                                            <p className="mb-1 font-semibold">C&#7843;nh b&#225;o cho k&#7871;t qu&#7843; sau khi s&#7917;a</p>
-                                            <ul className="list-disc space-y-1 pl-5">
-                                                {comparison.current.warnings.map((warning, index) => <li key={`${index}-${warning}`}>{warning}</li>)}
-                                            </ul>
-                                        </div>
-                                    )}
                                 </div>
                             )}
                             {editId && comparisonError && (
                                 <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="status">
-                                    {'Kh\u00f4ng th\u1ec3 so s\u00e1nh v\u1edbi ph\u01b0\u01a1ng \u00e1n g\u1ed1c: '}{comparisonError}{' K\u1ebft qu\u1ea3 xem tr\u01b0\u1edbc v\u1eabn c\u00f3 th\u1ec3 l\u01b0u.'}
+                                    {'Không thể so sánh với phương án gốc: '}{comparisonError}{' Kết quả xem trước vẫn có thể lưu.'}
                                 </p>
                             )}
                             <button

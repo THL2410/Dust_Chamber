@@ -55,7 +55,7 @@ export class CalculationsController {
     summary: 'So sánh hai lần tính toán xem trước, KHÔNG lưu DB',
   })
   @ApiBody({ type: CompareCalculationDto })
-  async compare(@Body() dto: CompareCalculationDto) {
+  compare(@Body() dto: CompareCalculationDto) {
     return this.calcService.comparePreview(
       dto.previous,
       dto.current,

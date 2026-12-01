@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type SubmitEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type SubmitEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import DustMotionModal from './DustMotionModal';
 import {
@@ -6,6 +6,7 @@ import {
     NO_DATA,
     SETTLER_MIN_UM,
     initialValues,
+    compareCalculations,
     fetchSavedCalculation,
     isBlankFraction,
     submitCalculation,
@@ -14,6 +15,8 @@ import {
     validateCalculation,
     type CalculationFormValues,
     type CalculationApiResponse,
+    type CalculationComparisonResponse,
+    type CalculationPayload,
     type DesignMode,
     type FractionRegime,
     type NumericField,
@@ -107,6 +110,9 @@ export default function CalculationPage() {
     const [loading, setLoading] = useState(false);
     const [saving, setSaving] = useState(false);
     const [result, setResult] = useState<CalculationApiResponse | null>(null);
+    const [comparison, setComparison] = useState<CalculationComparisonResponse | null>(null);
+    const [comparisonError, setComparisonError] = useState('');
+    const originalPayload = useRef<CalculationPayload | null>(null);
     const [requestError, setRequestError] = useState('');
     const [loginRequired, setLoginRequired] = useState(false);
     const [nextFractionId, setNextFractionId] = useState(2);
@@ -120,6 +126,8 @@ export default function CalculationPage() {
     const closeMotion = useCallback(() => setMotionOpen(false), []);
     const clearResult = () => {
         setResult(null);
+        setComparison(null);
+        setComparisonError('');
         setMotionOpen(false);
     };
 
@@ -134,6 +142,7 @@ export default function CalculationPage() {
             .then((saved) => {
                 if (cancelled) return;
                 setValues(saved);
+                originalPayload.current = toCalculationPayload(saved);
                 setNextFractionId(saved.particleFractions.length + 1);
             })
             .catch((error: unknown) => {
@@ -275,9 +284,11 @@ export default function CalculationPage() {
         setSaving(true);
         setRequestError('');
         try {
-            setResult(editId
+            const savedResult = editId
                 ? await submitCalculation(toUpdatePayload(values), accessToken, true, editId)
-                : await submitCalculation(toCalculationPayload(values), accessToken, true));
+                : await submitCalculation(toCalculationPayload(values), accessToken, true);
+            setResult(savedResult);
+            if (editId) originalPayload.current = toCalculationPayload(values);
         } catch (error) {
             handleError(error);
         } finally {
@@ -306,7 +317,17 @@ export default function CalculationPage() {
         setLoading(true);
         try {
             const payload = toCalculationPayload(values);
-            setResult(await submitCalculation(payload, accessToken, false));
+            const previewResult = await submitCalculation(payload, accessToken, false);
+            setResult(previewResult);
+            if (editId && originalPayload.current) {
+                try {
+                    setComparison(await compareCalculations(originalPayload.current, payload, accessToken));
+                } catch (error) {
+                    setComparisonError(error instanceof CalculationApiError
+                        ? error.message
+                        : 'Unable to compare with the original calculation.');
+                }
+            }
         } catch (error) {
             handleError(error);
         } finally {
@@ -575,6 +596,35 @@ export default function CalculationPage() {
                                     ? `Đạt yêu cầu: buồng giữ lại hoàn toàn hạt từ ${fmt(result.result.dMinCalcUm, 1)} µm trở lên (chọn d_min = ${fmt(result.result.dLimitUm, 0)} µm).`
                                     : `Chưa đạt yêu cầu: buồng chỉ giữ được hạt từ ${fmt(result.result.dMinCalcUm, 1)} µm trở lên.`}
                             </p>
+                            {editId && comparison && (
+                                <div className="space-y-3" aria-live="polite">
+                                    <p className={`rounded-lg px-4 py-3 text-sm font-semibold ${comparison.comparison.status === 'INCREASED'
+                                        ? 'bg-emerald-50 text-emerald-900'
+                                        : comparison.comparison.status === 'DECREASED'
+                                            ? 'bg-rose-50 text-rose-900'
+                                            : 'bg-sky-50 text-sky-900'}`}>
+                                        {comparison.comparison.message}
+                                        {comparison.comparison.difference != null && (
+                                            <span className="ml-1 font-normal">
+                                                {'(thay \u0111\u1ed5i '}{comparison.comparison.difference > 0 ? '+' : ''}{fmt(comparison.comparison.difference, 3)}{' \u0111i\u1ec3m ph\u1ea7n tr\u0103m)'}
+                                            </span>
+                                        )}
+                                    </p>
+                                    {comparison.current.warnings.length > 0 && (
+                                        <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950" role="status">
+                                            <p className="mb-1 font-semibold">C&#7843;nh b&#225;o cho k&#7871;t qu&#7843; sau khi s&#7917;a</p>
+                                            <ul className="list-disc space-y-1 pl-5">
+                                                {comparison.current.warnings.map((warning, index) => <li key={`${index}-${warning}`}>{warning}</li>)}
+                                            </ul>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+                            {editId && comparisonError && (
+                                <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="status">
+                                    {'Kh\u00f4ng th\u1ec3 so s\u00e1nh v\u1edbi ph\u01b0\u01a1ng \u00e1n g\u1ed1c: '}{comparisonError}{' K\u1ebft qu\u1ea3 xem tr\u01b0\u1edbc v\u1eabn c\u00f3 th\u1ec3 l\u01b0u.'}
+                                </p>
+                            )}
                             <button
                                 type="button"
                                 onClick={() => setMotionOpen(true)}
@@ -670,7 +720,7 @@ export default function CalculationPage() {
                             </div>
                             {result.warnings.length > 0 && (
                                 <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
-                                    <h3 className="font-semibold">Lưu ý từ API</h3>
+                                    <h3 className="font-semibold">Lưu ý</h3>
                                     <ul className="mt-2 list-disc space-y-1 pl-5">
                                         {result.warnings.map((warning, index) => <li key={`${index}-${warning}`}>{warning}</li>)}
                                     </ul>

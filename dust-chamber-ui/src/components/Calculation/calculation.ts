@@ -133,6 +133,20 @@ export interface CalculationApiResponse {
     fractions: FractionView[];
 }
 
+export interface CalculationComparisonResponse {
+    message: string;
+    comparison: {
+        status: 'INCREASED' | 'DECREASED' | 'UNCHANGED' | 'UNAVAILABLE';
+        message: string;
+        previousEfficiency: number | null;
+        currentEfficiency: number | null;
+        difference: number | null;
+    };
+    current: {
+        warnings: string[];
+    };
+}
+
 /** Gửi khi sửa phương án đã lưu: trường để trống phải là null thì backend mới xóa giá trị cũ. */
 export type CalculationUpdatePayload = { [K in keyof CalculationPayload]: CalculationPayload[K] | null };
 
@@ -446,6 +460,38 @@ function getApiErrorMessage(body: unknown): string | undefined {
     if (typeof message === 'string') return message;
     if (Array.isArray(message)) return message.filter((item): item is string => typeof item === 'string').join(', ');
     return undefined;
+}
+
+export async function compareCalculations(
+    previous: CalculationPayload,
+    current: CalculationPayload,
+    accessToken: string,
+): Promise<CalculationComparisonResponse> {
+    let response: Response;
+    try {
+        response = await fetch(`${API_URL}/api/calculations/compare`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${accessToken}`,
+            },
+            body: JSON.stringify({ previous, current }),
+        });
+    } catch {
+        throw new CalculationApiError('Kh\u00f4ng th\u1ec3 k\u1ebft n\u1ed1i m\u00e1y ch\u1ee7 \u0111\u1ec3 so s\u00e1nh k\u1ebft qu\u1ea3.', 0);
+    }
+
+    const body: unknown = await response.json().catch(() => null);
+    if (!response.ok) {
+        throw new CalculationApiError(
+            getApiErrorMessage(body) || 'Kh\u00f4ng th\u1ec3 so s\u00e1nh k\u1ebft qu\u1ea3 v\u1edbi ph\u01b0\u01a1ng \u00e1n g\u1ed1c.',
+            response.status,
+        );
+    }
+    if (!body || typeof body !== 'object' || !('comparison' in body) || !('current' in body)) {
+        throw new CalculationApiError('Ph\u1ea3n h\u1ed3i so s\u00e1nh t\u1eeb m\u00e1y ch\u1ee7 kh\u00f4ng \u0111\u00fang \u0111\u1ecbnh d\u1ea1ng mong \u0111\u1ee3i.', response.status);
+    }
+    return body as CalculationComparisonResponse;
 }
 
 /**

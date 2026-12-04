@@ -5,6 +5,7 @@ import { API_URL } from '../../config';
 
 export interface HistoryItem {
     id: number;
+    userId?: number | string;
     ownerName?: string;
     name: string;
     createdAt?: string;
@@ -39,6 +40,18 @@ const HistoryPage = () => {
     const [isModalOpen, setIsModalOpen] = useState(false);
 
     const [refreshKey, setRefreshKey] = useState(0);
+
+    const getCurrentUserId = (): number | string | undefined => {
+        const token = sessionStorage.getItem('accessToken');
+        if (!token) return undefined;
+        try {
+            const payload = JSON.parse(window.atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+            return payload.id ?? payload.userId ?? payload.sub;
+        } catch {
+            return undefined;
+        }
+    };
+    const currentUserId = getCurrentUserId();
 
     const [toast, setToast] = useState<{
         type: 'success' | 'error';
@@ -144,8 +157,9 @@ const HistoryPage = () => {
         setIsModalOpen(true);
     };
 
-    const handleEdit = (id: number) => {
-        navigate(`/calculate?editId=${id}`);
+    const handleOpenCalculation = (item: HistoryItem) => {
+        const isOwner = currentUserId != null && item.userId != null && String(currentUserId) === String(item.userId);
+        navigate(isOwner ? `/calculate?editId=${item.id}` : `/calculate?viewId=${item.id}`);
     };
 
     const handleDelete = (id: number) => {
@@ -377,10 +391,10 @@ const HistoryPage = () => {
                                         <td className="py-3.5 px-4">
                                             <div className="flex items-center justify-center gap-2">
                                                 <button
-                                                    onClick={() => handleEdit(item.id)}
+                                                    onClick={() => handleOpenCalculation(item)}
                                                     className="px-2.5 py-1 rounded-md text-xs font-medium text-blue-600 hover:bg-blue-50 border border-blue-200 transition"
                                                 >
-                                                    Sửa
+                                                    {currentUserId != null && item.userId != null && String(currentUserId) === String(item.userId) ? 'Sửa' : 'Xem'}
                                                 </button>
                                                 <button
                                                     onClick={() => handleDelete(item.id)}

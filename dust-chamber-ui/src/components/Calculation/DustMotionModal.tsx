@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { NO_DATA, SETTLER_MIN_UM, type CalculationApiResponse, type FractionView } from './calculation';
 import './DustMotionModal.css';
 
@@ -37,7 +37,54 @@ interface Track {
     to: { nx: number; h: number };
 }
 
-const OUTCOME_COLOR: Record<Outcome, string> = { captured: '#d97706', escaped: '#64748b', other: '#8b5cf6' };
+const OUTCOME_COLOR: Record<Outcome, string> = {
+    captured: 'var(--dm-captured)',
+    escaped: 'var(--dm-escaped)',
+    other: 'var(--dm-other)',
+};
+
+/* Ống dẫn khí vào/ra: cùng cao độ, các đường dòng khí thẳng nằm bên trong */
+const DUCT_TOP = 170;
+const DUCT_BOTTOM = 242;
+const DUCT_LINES = [188, 206, 224];
+const INLET_X = 48;
+const OUTLET_X = 825;
+
+/** Hình dạng khác nhau theo kết cục để không phải phân biệt chỉ bằng màu: tròn đặc, vòng rỗng, hình vuông */
+function Particle({ outcome, radius, x = 0, y = 0, children }: { outcome: Outcome; radius: number; x?: number; y?: number; children?: ReactNode }) {
+    const color = OUTCOME_COLOR[outcome];
+    if (outcome === 'other') {
+        return <rect x={x - radius} y={y - radius} width={radius * 2} height={radius * 2} rx="1" fill={color}>{children}</rect>;
+    }
+    return (
+        <circle cx={x} cy={y} r={radius} fill={outcome === 'captured' ? color : '#fff'} stroke={color} strokeWidth="2">
+            {children}
+        </circle>
+    );
+}
+
+function LegendMark({ outcome, label }: { outcome: Outcome; label: string }) {
+    return (
+        <span className="inline-flex items-center gap-2">
+            <svg width="14" height="14" viewBox="-7 -7 14 14" aria-hidden="true"><Particle outcome={outcome} radius={5} /></svg>
+            {label}
+        </span>
+    );
+}
+
+/** Một ống thẳng, hở hai đầu, có ba đường dòng khí chạy ngang */
+function Duct({ x1, x2, label, duration }: { x1: number; x2: number; label: string; duration: number }) {
+    return (
+        <g>
+            <rect x={x1} y={DUCT_TOP} width={x2 - x1} height={DUCT_BOTTOM - DUCT_TOP} fill="var(--dm-accent-soft)" />
+            <path d={`M${x1} ${DUCT_TOP} H${x2} M${x1} ${DUCT_BOTTOM} H${x2}`} stroke="var(--dm-wall)" strokeWidth="3" />
+            {DUCT_LINES.map((y) => (
+                <path key={y} className="gas-flow" d={`M${x1 + 6} ${y} H${x2 - 10}`} markerEnd="url(#gas-arrow)" style={{ animationDuration: `${duration}s` }} />
+            ))}
+            <text className="dm-flow-label" x={(x1 + x2) / 2} y={DUCT_TOP - 10} textAnchor="middle">{label}</text>
+        </g>
+    );
+}
 
 function radiusFor(dUm: number) {
     return Math.min(8, Math.max(3.5, 2.2 + 2.2 * Math.log10(Math.max(dUm, 1))));
@@ -86,11 +133,15 @@ function rangeLabel(fraction: FractionView) {
         : `${numberFormat.format(fraction.dFromUm)}–${numberFormat.format(fraction.dToUm)} µm`;
 }
 
-const REGIME_TEXT: Record<FractionView['regime'], string> = {
-    FULL: 'Giữ hoàn toàn',
-    PARTIAL: 'Giữ một phần',
-    OTHER_DEVICE: 'Dùng thiết bị khác',
+const REGIME: Record<FractionView['regime'], { text: string; badge: string }> = {
+    FULL: { text: '✓ Giữ hoàn toàn', badge: 'bg-emerald-100 text-emerald-900' },
+    PARTIAL: { text: '◐ Giữ một phần', badge: 'bg-amber-100 text-amber-900' },
+    OTHER_DEVICE: { text: '↗ Dùng thiết bị khác', badge: 'bg-slate-200 text-slate-800' },
 };
+
+const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700';
+const chip = (active: boolean) =>
+    `rounded-full border px-3 py-1.5 text-xs font-semibold ${active ? 'border-blue-700 bg-blue-700 text-white' : 'border-slate-500 bg-white text-slate-800 hover:bg-blue-50'} ${focusRing}`;
 
 export default function DustMotionModal({ result, onClose }: DustMotionModalProps) {
     const closeButtonRef = useRef<HTMLButtonElement>(null);
@@ -98,6 +149,14 @@ export default function DustMotionModal({ result, onClose }: DustMotionModalProp
         () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
     );
     const [focus, setFocus] = useState<number | 'all'>('all');
+    const [paused, setPaused] = useState(false);
+    const svgRef = useRef<SVGSVGElement>(null);
+
+    // Tạm dừng hạt (SMIL); đường dòng khí dừng bằng class CSS
+    useEffect(() => {
+        if (paused) svgRef.current?.pauseAnimations();
+        else svgRef.current?.unpauseAnimations();
+    }, [paused, focus]);
 
     useEffect(() => {
         const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -136,7 +195,7 @@ export default function DustMotionModal({ result, onClose }: DustMotionModalProp
 
     return (
         <div
-            className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/60 p-3 backdrop-blur-sm sm:p-6"
+            className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/60 p-3 text-left backdrop-blur-sm sm:p-6"
             onMouseDown={(event) => {
                 if (event.target === event.currentTarget) onClose();
             }}
@@ -144,121 +203,115 @@ export default function DustMotionModal({ result, onClose }: DustMotionModalProp
             <section
                 aria-labelledby="dust-motion-title"
                 aria-modal="true"
-                className="my-auto w-full max-w-5xl overflow-hidden rounded-2xl bg-white shadow-2xl"
+                className="dust-modal my-auto w-full max-w-5xl overflow-hidden rounded-2xl bg-gray-100 shadow-2xl"
                 role="dialog"
             >
-                <header className="flex items-start justify-between gap-4 border-b border-slate-200 px-5 py-4 sm:px-7">
+                <header className="flex items-start justify-between gap-4 border-t-4 border-t-blue-700 bg-white px-5 py-4 sm:px-6">
                     <div>
-                        <p className="text-xs font-bold uppercase tracking-[0.18em] text-sky-700">Buồng lắng bụi</p>
-                        <h2 id="dust-motion-title" className="mt-1 text-xl font-bold text-slate-900 sm:text-2xl">Mô tả chuyển động</h2>
+                        <p className="text-sm font-semibold text-blue-800">Buồng lắng bụi</p>
+                        <h2 id="dust-motion-title" className="mt-1 text-xl font-bold text-slate-900 sm:text-2xl">Mô phỏng chuyển động hạt</h2>
                         <p className="mt-1 text-sm text-slate-600">
-                            {result.projectId != null ? `Phương án #${result.projectId}` : 'Kết quả xem trước'} · {result.mode === 'CHECK' ? 'Kiểm tra' : 'Thiết kế'}
+                            {result.projectId != null ? `Phương án #${result.projectId}` : 'Kết quả xem trước'} · Chế độ {result.mode === 'CHECK' ? 'Kiểm tra' : 'Thiết kế'}
                         </p>
                     </div>
                     <button
                         ref={closeButtonRef}
                         type="button"
                         onClick={onClose}
-                        aria-label="Đóng mô tả chuyển động"
-                        className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-2xl text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                        aria-label="Đóng mô phỏng"
+                        className={`shrink-0 rounded-lg border border-slate-500 px-3 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-100 ${focusRing}`}
                     >
-                        ×
+                        ✕ Đóng
                     </button>
                 </header>
 
-                <div className="space-y-5 p-4 sm:p-7">
-                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+                <div className="space-y-4 p-3 sm:p-5">
+                    <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
                         {([
-                            ['H', r.hM, 'm', 3],
-                            ['L', r.lM, 'm', 3],
-                            ['B', r.bM, 'm', 3],
-                            ['Vận tốc khí u = Q/(B·H)', r.uMS, 'm/s', 3],
-                            [`Vận tốc lắng hạt ${fmt(r.dLimitUm, 0)} µm`, r.vtsLimitMS, 'm/s', 4],
+                            ['Cao H', r.hM, 'm', 3],
+                            ['Dài L', r.lM, 'm', 3],
+                            ['Rộng B', r.bM, 'm', 3],
+                            ['Vận tốc khí u', r.uMS, 'm/s', 3],
+                            [`Vận tốc lắng hạt ${fmt(r.dLimitUm, 1)} µm`, r.vtsLimitMS, 'm/s', 4],
                             ['Hiệu suất tổng', r.etaTotalPercent, '%', 2],
                         ] as const).map(([label, value, unit, digits]) => (
-                            <div key={label} className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
-                                <p className="text-xs font-medium text-slate-500">{label}</p>
-                                {value == null ? (
-                                    <p className="mt-1 text-xs italic text-slate-400">{NO_DATA}</p>
-                                ) : (
-                                    <p className="mt-1 font-bold text-slate-900">{fmt(value, digits)} <span className="text-xs font-medium text-slate-500">{unit}</span></p>
-                                )}
+                            <div key={label} className="rounded-xl border border-slate-200 bg-white p-3">
+                                <dt className="text-xs font-medium text-slate-600">{label}</dt>
+                                <dd className="mt-1">
+                                    {value == null ? (
+                                        <span className="text-sm italic text-slate-600">{NO_DATA}</span>
+                                    ) : (
+                                        <>
+                                            <span className="text-lg font-bold tabular-nums text-slate-900">{fmt(value, digits)}</span>
+                                            <span className="ml-1 text-xs text-slate-600">{unit}</span>
+                                        </>
+                                    )}
+                                </dd>
                             </div>
                         ))}
-                    </div>
+                    </dl>
 
-                    {fractions.length > 0 && (
-                        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Chọn dải hạt để vẽ">
-                            <span className="text-sm font-medium text-slate-600">Hiển thị:</span>
-                            {(['all', ...fractions.map((_, index) => index)] as const).map((option) => (
-                                <button
-                                    key={option}
-                                    type="button"
-                                    aria-pressed={focus === option}
-                                    onClick={() => setFocus(option)}
-                                    className={`rounded-full border px-3 py-1 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600 ${focus === option ? 'border-sky-600 bg-sky-600 text-white' : 'border-slate-300 bg-white text-slate-700 hover:border-sky-400'}`}
-                                >
-                                    {option === 'all' ? 'Tất cả các dải' : rangeLabel(fractions[option])}
+                    <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                            {fractions.length > 0 ? (
+                                <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Chọn dải hạt để vẽ">
+                                    <span className="text-sm font-semibold text-slate-800">Dải hạt:</span>
+                                    {(['all', ...fractions.map((_, index) => index)] as const).map((option) => (
+                                        <button key={option} type="button" aria-pressed={focus === option} onClick={() => setFocus(option)} className={chip(focus === option)}>
+                                            {option === 'all' ? 'Tất cả' : rangeLabel(fractions[option])}
+                                        </button>
+                                    ))}
+                                </div>
+                            ) : <span />}
+                            {!reducedMotion && (
+                                <button type="button" aria-pressed={paused} onClick={() => setPaused((value) => !value)} className={chip(false)}>
+                                    {paused ? '▶ Tiếp tục' : '❚❚ Tạm dừng'}
                                 </button>
-                            ))}
+                            )}
                         </div>
-                    )}
 
-                    <div className="overflow-hidden rounded-xl border border-slate-200 bg-gradient-to-b from-sky-50 to-white p-2 sm:p-4">
-                        <svg
-                            className="h-auto w-full"
-                            viewBox="0 0 860 420"
-                            role="img"
-                            aria-label="Mặt cắt dọc buồng lắng bụi: dòng khí đi ngang, hạt bụi rơi chạm đáy hoặc theo khí ra ngoài"
-                        >
-                            <defs>
-                                <linearGradient id="chamber-fill" x1="0" x2="0" y1="0" y2="1">
-                                    <stop offset="0%" stopColor="#e0f2fe" />
-                                    <stop offset="100%" stopColor="#f8fafc" />
-                                </linearGradient>
-                                <marker id="gas-arrow" markerHeight="8" markerWidth="8" orient="auto" refX="6" refY="4">
-                                    <path d="M0 0 L8 4 L0 8 z" fill="#0284c7" />
-                                </marker>
-                                <clipPath id="chamber-clip"><rect x={X0} y={Y_TOP} width={X1 - X0} height={Y_BOTTOM - Y_TOP} rx="5" /></clipPath>
-                            </defs>
-
-                            <text x="427" y="34" textAnchor="middle" fill="#334155" fontSize="16" fontWeight="700">Mặt cắt dọc · L = {fmt(r.lM)} m</text>
-                            <path d="M135 96 H165 M135 316 H165 M142 101 V311" fill="none" stroke="#64748b" strokeWidth="2" />
-                            <path d="M136 101 l6 -8 l6 8 M136 311 l6 8 l6 -8" fill="none" stroke="#64748b" strokeWidth="2" />
-                            <text x="122" y="210" textAnchor="middle" fill="#475569" fontSize="14" fontWeight="700" transform="rotate(-90 122 210)">H = {fmt(r.hM)} m</text>
-
-                            <rect x={X0} y={Y_TOP} width={X1 - X0} height={Y_BOTTOM - Y_TOP} rx="5" fill="url(#chamber-fill)" stroke="#334155" strokeWidth="4" />
-                            <path d="M35 176 H165 V236 H35 Z" fill="#e2e8f0" stroke="#64748b" strokeWidth="3" />
-                            <path d="M690 176 H825 V236 H690 Z" fill="#e2e8f0" stroke="#64748b" strokeWidth="3" />
-                            <text x="92" y="164" textAnchor="middle" fill="#475569" fontSize="13" fontWeight="700">Khí vào</text>
-                            <text x="758" y="164" textAnchor="middle" fill="#475569" fontSize="13" fontWeight="700">Khí ra</text>
-
-                            <g className="gas-flow" clipPath="url(#chamber-clip)" style={{ animationDuration: `${gasDuration}s` }}>
-                                {[145, 205, 265].map((y) => (
-                                    <path key={y} d={`M170 ${y} H680`} fill="none" stroke="#0ea5e9" strokeDasharray="14 11" strokeWidth="3" markerEnd="url(#gas-arrow)" opacity="0.5" />
-                                ))}
-                            </g>
-                            <text x="427" y="79" textAnchor="middle" fill="#0369a1" fontSize="13" fontWeight="700">Dòng khí ngang · u = {fmt(gasSpeed)} m/s</text>
-
-                            <path d="M280 316 L310 382 H545 L575 316" fill="#fef3c7" stroke="#a16207" strokeWidth="3" />
-                            <path d="M317 350 H538" stroke="#ca8a04" strokeWidth="5" strokeLinecap="round" />
-                            <text x="427" y="405" textAnchor="middle" fill="#854d0e" fontSize="13" fontWeight="700">B = {fmt(r.bM)} m · Bụi thu ở đáy</text>
-
-                            {/* Quỹ đạo giới hạn của hạt d_limit (hạt thả từ nóc buồng) */}
-                            <line
-                                x1={px(0)} y1={py(1)} x2={px(limitTo.nx)} y2={py(limitTo.h)}
-                                stroke="#b91c1c" strokeWidth="2" strokeDasharray="7 5"
-                            />
-                            <circle cx={px(limitTo.nx)} cy={py(limitTo.h)} r="5" fill="#b91c1c" />
-                            <text
-                                x={Math.min(px(limitTo.nx) + 8, X1 - 6)} y={py(limitTo.h) - 8}
-                                textAnchor={px(limitTo.nx) > X1 - 150 ? 'end' : 'start'}
-                                fill="#b91c1c" fontSize="12" fontWeight="700"
+                        <div className="mt-3 overflow-x-auto">
+                            <svg
+                                ref={svgRef}
+                                className={`dm-diagram ${paused ? 'dm-paused' : ''}`}
+                                viewBox="0 0 860 420"
+                                role="img"
+                                aria-label="Mặt cắt dọc buồng lắng bụi: khí vào bên trái, đi ngang qua buồng và ra bên phải; hạt bụi rơi chạm đáy hoặc theo khí ra ngoài"
                             >
-                                Hạt {fmt(r.dLimitUm, 0)} µm rơi tới đáy tại x = {fmt(limitTo.nx * r.lM, 2)} m
-                            </text>
+                                <defs>
+                                    <marker id="gas-arrow" markerUnits="userSpaceOnUse" markerHeight="12" markerWidth="12" orient="auto" refX="6" refY="6">
+                                        <path d="M0 1 L11 6 L0 11 z" fill="var(--dm-accent)" />
+                                    </marker>
+                                    <clipPath id="chamber-clip"><rect x={X0} y={Y_TOP} width={X1 - X0} height={Y_BOTTOM - Y_TOP} /></clipPath>
+                                </defs>
 
-                            <g clipPath="url(#chamber-clip)">
+                                <text className="dm-title" x="427" y="34" textAnchor="middle">Mặt cắt dọc · L = {fmt(r.lM)} m</text>
+                                <text className="dm-flow-label" x="427" y="79" textAnchor="middle">Dòng khí ngang · u = {fmt(gasSpeed)} m/s</text>
+
+                                {/* Kích thước H đặt ngoài ống khí vào để không chồng lên nhau */}
+                                <path d={`M18 ${Y_TOP} H${X0} M18 ${Y_BOTTOM} H${X0} M32 ${Y_TOP} V${Y_BOTTOM} M26 104 l6 -8 l6 8 M26 308 l6 8 l6 -8`} fill="none" stroke="var(--dm-other)" strokeWidth="1.5" />
+                                <text x="20" y="206" textAnchor="middle" transform="rotate(-90 20 206)">H = {fmt(r.hM)} m</text>
+
+                                <rect x={X0} y={Y_TOP} width={X1 - X0} height={Y_BOTTOM - Y_TOP} fill="#f8fafc" stroke="var(--dm-wall)" strokeWidth="4" />
+                                {/* Ống lấn 3 đơn vị vào thành buồng để tạo miệng hở */}
+                                <Duct x1={INLET_X} x2={X0 + 3} label="Khí vào" duration={gasDuration} />
+                                <Duct x1={X1 - 3} x2={OUTLET_X} label="Khí ra" duration={gasDuration} />
+
+                                <g clipPath="url(#chamber-clip)">
+                                    {DUCT_LINES.map((y) => (
+                                        <path key={y} className="gas-flow gas-flow--chamber" d={`M${X0} ${y} H${X1 - 10}`} style={{ animationDuration: `${gasDuration}s` }} />
+                                    ))}
+                                </g>
+
+                                <path d="M280 318 L310 382 H545 L575 318" fill="#f1f5f9" stroke="var(--dm-wall)" strokeWidth="3" />
+                                <path d="M317 362 H538" stroke="var(--dm-captured)" strokeWidth="5" strokeLinecap="round" />
+                                <text x="427" y="405" textAnchor="middle">Phễu thu bụi · B = {fmt(r.bM)} m</text>
+
+                                {/* Quỹ đạo giới hạn của hạt d_limit (hạt thả từ nóc buồng) */}
+                                <line x1={px(0)} y1={py(1)} x2={px(limitTo.nx)} y2={py(limitTo.h)} stroke="var(--dm-ink)" strokeWidth="2" strokeDasharray="7 5" />
+                                <circle cx={px(limitTo.nx)} cy={py(limitTo.h)} r="5" fill="var(--dm-ink)" />
+
+                                <g clipPath="url(#chamber-clip)">
                                 {tracks.map((track, index) => {
                                     const color = OUTCOME_COLOR[track.outcome];
                                     const x1 = px(track.from.nx);
@@ -269,7 +322,7 @@ export default function DustMotionModal({ result, onClose }: DustMotionModalProp
                                         return (
                                             <g key={track.key}>
                                                 <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={color} strokeWidth="1.5" opacity="0.6" />
-                                                <circle cx={x2} cy={y2} r={track.radius} fill={color} opacity="0.9" />
+                                                <Particle outcome={track.outcome} radius={track.radius} x={x2} y={y2} />
                                             </g>
                                         );
                                     }
@@ -278,70 +331,85 @@ export default function DustMotionModal({ result, onClose }: DustMotionModalProp
                                     return (
                                         <g key={track.key}>
                                             <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={color} strokeWidth="1" opacity="0.25" />
-                                            <circle cx={x1} cy={y1} r={track.radius} fill={color} opacity="0.9">
+                                            <Particle outcome={track.outcome} radius={track.radius}>
                                                 <animateMotion
                                                     dur={`${duration}s`}
-                                                    path={`M 0 0 L ${x2 - x1} ${y2 - y1}`}
+                                                    path={`M ${x1} ${y1} L ${x2} ${y2}`}
                                                     repeatCount="indefinite"
                                                     begin={`${-((index * 0.83) % duration)}s`}
                                                 />
-                                            </circle>
+                                            </Particle>
                                         </g>
                                     );
                                 })}
                             </g>
-                        </svg>
-                    </div>
 
-                    <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-slate-700" aria-label="Chú giải">
-                        <span className="inline-flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-amber-600" />Hạt chạm đáy trong buồng</span>
-                        <span className="inline-flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-slate-500" />Hạt theo khí ra ngoài</span>
-                        {otherDeviceCount > 0 && (
-                            <span className="inline-flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-violet-500" />Hạt &lt; {SETTLER_MIN_UM} µm: không tính trong buồng lắng</span>
-                        )}
-                        <span className="inline-flex items-center gap-2"><span className="h-0 w-5 border-t-2 border-dashed border-red-700" />Quỹ đạo giới hạn</span>
+                                <text
+                                    className="dm-limit-label"
+                                    x={Math.min(px(limitTo.nx) + 8, X1 - 6)} y={py(limitTo.h) - 10}
+                                    textAnchor={px(limitTo.nx) > X1 - 150 ? 'end' : 'start'}
+                                >
+                                    Hạt {fmt(r.dLimitUm, 1)} µm rơi tới đáy tại x = {fmt(limitTo.nx * r.lM, 2)} m
+                                </text>
+                            </svg>
+                        </div>
+
+                        <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 border-t border-slate-200 pt-3 text-sm text-slate-700" aria-label="Chú giải">
+                            <LegendMark outcome="captured" label="Hạt chạm đáy trong buồng" />
+                            <LegendMark outcome="escaped" label="Hạt theo khí ra ngoài" />
+                            {otherDeviceCount > 0 && <LegendMark outcome="other" label={`Hạt < ${SETTLER_MIN_UM} µm: không tính trong buồng lắng`} />}
+                            <span className="inline-flex items-center gap-2"><span className="h-0 w-6 border-t-[3px] border-dashed border-blue-700" />Dòng khí</span>
+                            <span className="inline-flex items-center gap-2"><span className="h-0 w-6 border-t-2 border-dashed border-slate-900" />Quỹ đạo giới hạn</span>
+                        </div>
                     </div>
 
                     {fractions.length > 0 ? (
-                        <div className="overflow-x-auto rounded-xl border border-slate-200">
-                            <table className="w-full min-w-[620px] text-left text-sm">
-                                <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+                        <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+                            <table className="w-full min-w-[620px] text-left text-sm text-slate-900">
+                                <thead className="bg-slate-100 text-xs text-slate-700">
                                     <tr>
                                         <th className="px-4 py-3">Dải hạt</th>
-                                        <th className="px-4 py-3">Khối lượng</th>
-                                        <th className="px-4 py-3">Vận tốc lắng</th>
-                                        <th className="px-4 py-3">Hiệu suất giữ</th>
+                                        <th className="px-4 py-3 text-right">Khối lượng</th>
+                                        <th className="px-4 py-3 text-right">Vận tốc lắng</th>
+                                        <th className="px-4 py-3 text-right">Hiệu suất giữ</th>
                                         <th className="px-4 py-3">Trạng thái</th>
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y divide-slate-100">
+                                <tbody className="divide-y divide-slate-200 tabular-nums">
                                     {fractions.map((fraction, index) => (
-                                        <tr key={`${fraction.dFromUm}-${fraction.dToUm ?? 'open'}-${index}`}>
-                                            <td className="px-4 py-3">{rangeLabel(fraction)}</td>
-                                            <td className="px-4 py-3">{fmt(fraction.massPercent, 2)}%</td>
-                                            <td className="px-4 py-3">{fmt(fraction.settlingVelocityMS, 4)} m/s</td>
-                                            <td className="px-4 py-3">
+                                        <tr key={`${fraction.dFromUm}-${fraction.dToUm ?? 'open'}-${index}`} className={focus === index ? 'bg-blue-50' : undefined}>
+                                            <td className="px-4 py-3 font-semibold">{rangeLabel(fraction)}</td>
+                                            <td className="px-4 py-3 text-right">{fmt(fraction.massPercent, 2)} %</td>
+                                            <td className="px-4 py-3 text-right">{fmt(fraction.settlingVelocityMS, 4)} m/s</td>
+                                            <td className="px-4 py-3 text-right">
                                                 {fraction.efficiencyPercent == null
-                                                    ? <span className="text-xs italic text-slate-400">{NO_DATA}</span>
-                                                    : `${fmt(fraction.efficiencyPercent, 2)}%`}
+                                                    ? <span className="text-xs italic text-slate-600">{NO_DATA}</span>
+                                                    : `${fmt(fraction.efficiencyPercent, 2)} %`}
                                             </td>
-                                            <td className="px-4 py-3">{REGIME_TEXT[fraction.regime]}</td>
+                                            <td className="px-4 py-3">
+                                                <span className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ${REGIME[fraction.regime].badge}`}>
+                                                    {REGIME[fraction.regime].text}
+                                                </span>
+                                            </td>
                                         </tr>
                                     ))}
                                 </tbody>
                             </table>
                         </div>
                     ) : (
-                        <p className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-                            Chưa nhập phân bố cỡ hạt nên sơ đồ chỉ vẽ dòng khí, kích thước buồng và quỹ đạo giới hạn của hạt {fmt(r.dLimitUm, 0)} µm.
+                        <p className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+                            Chưa nhập phân bố cỡ hạt nên sơ đồ chỉ vẽ dòng khí, kích thước buồng và quỹ đạo giới hạn của hạt {fmt(r.dLimitUm, 1)} µm.
                         </p>
                     )}
 
-                    <p className="text-xs leading-relaxed text-slate-500">
-                        Sơ đồ không theo tỷ lệ. Mỗi hạt được thả ở cửa vào, bay ngang với vận tốc khí và rơi đều với vận tốc lắng (Stokes) nên đường đi là đoạn thẳng.
-                        Hạt thả ở độ cao h (tính theo H) chạm đáy trước cửa ra khi h ≤ η, với η là hiệu suất của dải theo B14, nên tỷ lệ hạt chạm đáy khớp với bảng bên trên.
-                        Mỗi dải vẽ vài hạt đại diện, kích thước chấm tăng theo cỡ hạt, không biểu diễn khối lượng.
-                    </p>
+                    <details className="rounded-2xl border border-slate-200 bg-white p-4 text-sm text-slate-700">
+                        <summary className={`cursor-pointer font-bold text-slate-900 ${focusRing}`}>Cách đọc sơ đồ</summary>
+                        <p className="mt-2 leading-relaxed">
+                            Sơ đồ không theo tỷ lệ. Mỗi hạt được thả ở cửa vào, bay ngang với vận tốc khí và rơi đều với vận tốc lắng (Stokes) nên đường đi là đoạn thẳng.
+                            Hạt thả ở độ cao h (tính theo H) chạm đáy trước cửa ra khi h ≤ η, với η là hiệu suất của dải theo B14, nên tỷ lệ hạt chạm đáy khớp với bảng hiệu suất.
+                            Mỗi dải vẽ vài hạt đại diện, kích thước dấu tăng theo cỡ hạt, không biểu diễn khối lượng. Các đường dòng khí chỉ minh họa hướng đi, không phải kết quả mô phỏng dòng chảy.
+                        </p>
+                    </details>
                 </div>
             </section>
         </div>

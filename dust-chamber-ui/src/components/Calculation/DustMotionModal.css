@@ -1,5 +1,70 @@
+/* Bảng màu đồng bộ với CalculationPage: nền trung tính, xanh dương là màu nhấn, màu ngữ nghĩa chỉ để báo trạng thái */
+.dust-modal {
+    --dm-accent: #1d4ed8;        /* blue-700: dòng khí */
+    --dm-accent-soft: #eff6ff;   /* blue-50 */
+    --dm-ink: #0f172a;           /* slate-900 */
+    --dm-muted: #475569;         /* slate-600 */
+    --dm-wall: #334155;          /* slate-700 */
+    --dm-captured: #047857;      /* emerald-700: hạt được giữ */
+    --dm-escaped: #b45309;       /* amber-700: hạt thoát ra */
+    --dm-other: #64748b;         /* slate-500: không tính */
+    animation: dm-enter 0.2s ease-out;
+}
+
+@keyframes dm-enter {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+}
+
+/* Màn hình hẹp: cuộn ngang sơ đồ thay vì thu nhỏ đến mức không đọc được */
+.dm-diagram {
+    display: block;
+    width: 100%;
+    min-width: 640px;
+    height: auto;
+}
+
+.dm-diagram text {
+    fill: var(--dm-muted);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.dm-diagram .dm-title {
+    fill: var(--dm-ink);
+    font-size: 16px;
+}
+
+.dm-diagram .dm-flow-label {
+    fill: var(--dm-accent);
+}
+
+/* Viền trắng quanh chữ để không bị đường quỹ đạo đè lên */
+.dm-diagram .dm-limit-label {
+    fill: var(--dm-ink);
+    font-size: 12px;
+    paint-order: stroke;
+    stroke: #fff;
+    stroke-width: 4px;
+}
+
+/* Đường dòng khí: nét đứt chạy từ trái sang phải. Một chu kỳ nét = 25 đơn vị */
 .gas-flow {
+    fill: none;
+    stroke: var(--dm-accent);
+    stroke-width: 3;
+    stroke-dasharray: 14 11;
     animation: gas-flow-dash 1s linear infinite;
+}
+
+.gas-flow--chamber {
+    opacity: 0.35;
+}
+
+.dm-paused .gas-flow {
+    animation-play-state: paused;
 }
 
 @keyframes gas-flow-dash {
@@ -9,6 +74,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+    .dust-modal,
     .gas-flow {
         animation: none;
     }

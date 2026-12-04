@@ -3,3 +3,5 @@ dist/
 .idea/
 .env
 *.log
+.agents/
+skills-lock.json

@@ -5,6 +5,7 @@ import LoginPage from './components/Auth/LoginPage';
 import UserManagementPage from './components/UserManager/UserManagementPage.tsx';
 import CalculationPage from './components/Calculation/CalculationPage';
 import './index.css';
+import './App.css';
 
 interface JwtPayload {
     role?: string;
@@ -60,11 +61,7 @@ const Navbar = () => {
     const location = useLocation();
     const role = getUserRole();
 
-    const getNavClass = (path: string) => {
-        return location.pathname === path
-            ? "bg-blue-600 text-white px-4 py-2 rounded-md font-medium"
-            : "text-gray-300 hover:bg-blue-500 hover:text-white px-4 py-2 rounded-md font-medium transition";
-    };
+    const getNavClass = (path: string) => `app-nav__link${location.pathname === path ? ' is-active' : ''}`;
 
     const handleLogout = (e: React.MouseEvent) => {
         e.preventDefault();
@@ -73,9 +70,13 @@ const Navbar = () => {
     };
 
     return (
-        <nav className="bg-gray-800 p-4 shadow-md">
-            <div className="max-w-7xl mx-auto flex justify-between items-center">
-                <div className="flex gap-4">
+        <nav className="app-nav">
+            <div className="app-nav__inner">
+                <Link to="/calculate" className="app-brand" aria-label="Buồng lắng bụi, đến màn tính toán">
+                    <span className="app-brand__mark" aria-hidden="true">B</span>
+                    <span><strong>Buồng lắng bụi</strong><small>Không gian kỹ thuật</small></span>
+                </Link>
+                <div className="app-nav__links" aria-label="Điều hướng chính">
                     <Link to="/calculate" className={getNavClass('/calculate')}>Tính toán</Link>
                     <Link to="/history" className={getNavClass('/history')}>Lịch sử</Link>
 
@@ -86,7 +87,7 @@ const Navbar = () => {
 
                 <button
                     onClick={handleLogout}
-                    className="text-red-400 hover:text-red-300 font-medium px-4 py-2 cursor-pointer bg-transparent border-none"
+                    className="app-nav__logout"
                 >
                     Đăng xuất
                 </button>
@@ -160,10 +161,10 @@ const MainLayout = ({ children }: { children: React.ReactNode }) => {
     }
 
     return (
-        <div className="min-h-screen bg-gray-100">
+        <div className="app-shell">
             {expiredModal}
             <Navbar />
-            <div className="p-4">
+            <div className="app-content">
                 {children}
             </div>
         </div>

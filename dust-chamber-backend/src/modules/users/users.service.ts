@@ -73,6 +73,10 @@ export class UsersService {
       user.phone = updateUserDto.phone;
     }
 
+    if (updateUserDto.email !== undefined) {
+      user.email = updateUserDto.email;
+    }
+
     if (updateUserDto.role && currentUser.role === "admin") {
       user.role = updateUserDto.role.toLowerCase() as UserRole;
     }

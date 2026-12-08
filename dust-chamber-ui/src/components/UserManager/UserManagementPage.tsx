@@ -209,13 +209,13 @@ const UserManagementPage = () => {
 
   return (
     <div className="p-6 max-w-7xl mx-auto space-y-5">
-      <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-5 space-y-4">
+      <div className="space-y-4 rounded-2xl border border-slate-200 border-t-4 border-t-blue-700 bg-white p-5 shadow-sm">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div className="flex items-center gap-3">
-            <h2 className="text-xl font-bold text-gray-900">
+            <h2 className="text-xl font-bold text-slate-900 sm:text-2xl">
               Quản lý người dùng
             </h2>
-            <span className="px-2.5 py-0.5 text-xs font-medium bg-blue-50 text-blue-700 rounded-full border border-blue-100">
+            <span className="rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-semibold text-blue-900">
               {filteredUsers.length} tài khoản
             </span>
           </div>
@@ -224,52 +224,52 @@ const UserManagementPage = () => {
             <input
               type="text"
               placeholder="Tìm họ tên, email, SĐT..."
-              className="border border-gray-300 rounded-lg px-3.5 py-2 text-sm w-64 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+              className="w-full rounded-lg border border-slate-500 bg-white px-3.5 py-2 text-sm outline-none transition focus:border-blue-700 focus:ring-4 focus:ring-blue-100 sm:w-64"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
 
             <button
               onClick={() => setShowFilters((prev) => !prev)}
-              className={`px-3.5 py-2 rounded-lg text-sm font-medium border transition inline-flex items-center gap-1.5 ${
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-2 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 ${
                 showFilters || hasActiveFilters
-                  ? "bg-blue-50 text-blue-700 border-blue-200"
-                  : "bg-white text-gray-700 border-gray-300 hover:bg-gray-50"
+                  ? "border-blue-700 bg-blue-50 text-blue-800"
+                  : "border-slate-500 bg-white text-slate-800 hover:bg-slate-100"
               }`}
             >
               <span>Bộ lọc</span>
               {hasActiveFilters && (
-                <span className="w-2 h-2 rounded-full bg-blue-600" />
+                <span className="h-2 w-2 rounded-full bg-blue-700" />
               )}
             </button>
 
             <button
               onClick={() => fetchUsers()}
-              className="bg-white text-gray-700 border border-gray-300 px-3.5 py-2 rounded-lg text-sm hover:bg-gray-50 transition font-medium"
+              className="rounded-lg border border-slate-500 bg-white px-3.5 py-2 text-sm font-semibold text-slate-800 transition hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
             >
               Tải lại
             </button>
 
             <button
               onClick={() => setIsAddModalOpen(true)}
-              className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm inline-flex items-center gap-1.5"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
             >
-              <span className="font-bold">+</span>
-              <span>Thêm mới</span>
+              <span aria-hidden="true" className="font-bold">+</span>
+              <span>Thêm người dùng</span>
             </button>
           </div>
         </div>
 
         {showFilters && (
-          <div className="pt-4 border-t border-gray-100 grid grid-cols-1 sm:grid-cols-3 gap-3 items-end text-sm">
+          <div className="pt-4 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-3 gap-3 items-end text-sm">
             <div className="flex flex-col gap-1">
-              <label className="text-gray-500 font-medium text-xs">
+              <label className="text-slate-700 font-semibold text-xs">
                 Phân quyền
               </label>
               <select
                 value={roleFilter}
                 onChange={(e) => setRoleFilter(e.target.value)}
-                className="border border-gray-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="rounded-lg border border-slate-500 bg-white px-3 py-2 outline-none focus:border-blue-700 focus:ring-4 focus:ring-blue-100"
               >
                 <option value="">Tất cả quyền</option>
                 <option value="admin">Admin</option>
@@ -278,13 +278,13 @@ const UserManagementPage = () => {
             </div>
 
             <div className="flex flex-col gap-1">
-              <label className="text-gray-500 font-medium text-xs">
+              <label className="text-slate-700 font-semibold text-xs">
                 Trạng thái
               </label>
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="border border-gray-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="rounded-lg border border-slate-500 bg-white px-3 py-2 outline-none focus:border-blue-700 focus:ring-4 focus:ring-blue-100"
               >
                 <option value="">Tất cả trạng thái</option>
                 <option value="active">Đang hoạt động</option>
@@ -295,7 +295,7 @@ const UserManagementPage = () => {
             <button
               onClick={handleResetFilters}
               disabled={!hasActiveFilters && !searchTerm}
-              className="px-3 py-2 rounded-lg border border-gray-300 text-gray-600 hover:bg-gray-100 disabled:opacity-40 transition font-medium"
+              className="rounded-lg border border-slate-500 px-3 py-2 font-semibold text-slate-800 transition hover:bg-slate-100 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
             >
               Xóa bộ lọc
             </button>
@@ -303,11 +303,11 @@ const UserManagementPage = () => {
         )}
       </div>
 
-      <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
+          <table className="w-full min-w-[820px] border-collapse text-left">
             <thead>
-              <tr className="bg-gray-50/80 border-b border-gray-200 text-gray-500 uppercase text-xs font-semibold tracking-wider">
+              <tr className="border-b border-slate-200 bg-slate-100 text-xs font-semibold text-slate-700">
                 <th className="py-3.5 px-4 w-12 text-center">STT</th>
                 <th className="py-3.5 px-4">Người dùng</th>
                 <th className="py-3.5 px-4 whitespace-nowrap">Số điện thoại</th>
@@ -316,16 +316,16 @@ const UserManagementPage = () => {
                 <th className="py-3.5 px-4 text-right">Hành động</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100 text-sm">
+            <tbody className="divide-y divide-slate-200 text-sm">
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="text-center py-12 text-gray-500">
+                  <td colSpan={6} className="text-center py-12 text-slate-600">
                     Đang tải dữ liệu...
                   </td>
                 </tr>
               ) : filteredUsers.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="text-center py-12 text-gray-500">
+                  <td colSpan={6} className="text-center py-12 text-slate-600">
                     Không tìm thấy người dùng nào phù hợp.
                   </td>
                 </tr>
@@ -336,32 +336,32 @@ const UserManagementPage = () => {
                   return (
                     <tr
                       key={user.id}
-                      className="hover:bg-gray-50/70 transition"
+                      className="transition hover:bg-slate-50"
                     >
-                      <td className="py-3.5 px-4 text-center text-gray-500 font-medium">
+                      <td className="py-3.5 px-4 text-center text-slate-600 font-medium">
                         {index + 1}
                       </td>
 
                       {/* Gom Họ tên & Email vào 1 ô cho gọn */}
                       <td className="py-3.5 px-4">
-                        <div className="font-semibold text-gray-900">
+                        <div className="font-semibold text-slate-900">
                           {user.fullName}
                         </div>
-                        <div className="text-xs text-gray-500 mt-0.5">
+                        <div className="text-xs text-slate-600 mt-0.5">
                           {user.email}
                         </div>
                       </td>
 
-                      <td className="py-3.5 px-4 text-gray-600 whitespace-nowrap text-xs">
+                      <td className="py-3.5 px-4 text-slate-700 whitespace-nowrap text-xs">
                         {user.phone || "—"}
                       </td>
 
                       <td className="py-3.5 px-4 text-center">
                         <span
-                          className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-medium capitalize ${
+                          className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${
                             isAdmin
-                              ? "bg-purple-50 text-purple-700 border border-purple-100"
-                              : "bg-gray-100 text-gray-700 border border-gray-200"
+                              ? "bg-indigo-100 text-indigo-900"
+                              : "bg-slate-200 text-slate-800"
                           }`}
                         >
                           {user.role || "User"}
@@ -370,12 +370,12 @@ const UserManagementPage = () => {
 
                       <td className="py-3.5 px-4 text-center">
                         {user.isActive ? (
-                          <span className="inline-block bg-emerald-50 text-emerald-700 border border-emerald-100 py-0.5 px-2.5 rounded-full text-xs font-medium">
-                            Đang hoạt động
+                          <span className="inline-block rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-900">
+                            ✓ Đang hoạt động
                           </span>
                         ) : (
-                          <span className="inline-block bg-red-50 text-red-700 border border-red-100 py-0.5 px-2.5 rounded-full text-xs font-medium">
-                            Đã khóa
+                          <span className="inline-block rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-semibold text-rose-900">
+                            ✕ Đã khóa
                           </span>
                         )}
                       </td>
@@ -384,13 +384,13 @@ const UserManagementPage = () => {
                         <div className="flex items-center justify-end gap-1.5">
                           <button
                             onClick={() => handleViewHistory(user.id)}
-                            className="px-2.5 py-1 rounded-md text-xs font-medium bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition"
+                            className="rounded-md bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-800 transition hover:bg-blue-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
                           >
                             Lịch sử
                           </button>
                           <button
                             onClick={() => handleEditInfo(user)}
-                            className="px-2.5 py-1 rounded-md text-xs font-medium text-blue-600 hover:bg-blue-50 border border-blue-200 transition"
+                            className="rounded-md border border-blue-300 px-2.5 py-1 text-xs font-semibold text-blue-800 transition hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
                           >
                             Sửa
                           </button>
@@ -399,13 +399,13 @@ const UserManagementPage = () => {
                             onClick={() =>
                               handleToggleStatus(user.id, user.isActive)
                             }
-                            className="px-2.5 py-1 rounded-md text-xs font-medium text-amber-700 hover:bg-amber-50 border border-amber-200 transition"
+                            className="rounded-md border border-amber-300 px-2.5 py-1 text-xs font-semibold text-amber-900 transition hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
                           >
                             {user.isActive ? "Khóa" : "Mở khóa"}
                           </button>
                           <button
                             onClick={() => handleDelete(user.id)}
-                            className="px-2.5 py-1 rounded-md text-xs font-medium text-red-600 hover:bg-red-50 border border-red-200 transition"
+                            className="rounded-md border border-rose-300 px-2.5 py-1 text-xs font-semibold text-rose-800 transition hover:bg-rose-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
                           >
                             Xóa
                           </button>
@@ -419,14 +419,14 @@ const UserManagementPage = () => {
           </table>
         </div>
 
-        <div className="flex justify-between items-center px-5 py-3.5 border-t border-gray-200 bg-gray-50/50 text-sm text-gray-500">
+        <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50 px-5 py-3.5 text-sm text-slate-700">
           <div>
             Hiển thị{" "}
-            <span className="font-semibold text-gray-700">
+            <span className="font-semibold text-slate-800">
               {filteredUsers.length}
             </span>{" "}
             /{" "}
-            <span className="font-semibold text-gray-700">{users.length}</span>{" "}
+            <span className="font-semibold text-slate-800">{users.length}</span>{" "}
             tài khoản
           </div>
         </div>
@@ -463,25 +463,25 @@ const UserManagementPage = () => {
 
       {/* Modal xác nhận thay thế window.confirm */}
       {confirmModal && (
-        <div className="fixed inset-0 bg-black/50 flex justify-center items-center z-50">
-          <div className="bg-white w-[400px] rounded-xl shadow-2xl p-6 space-y-4">
-            <h3 className="text-lg font-bold text-gray-900">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
+          <div role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" className="w-full max-w-md space-y-4 rounded-2xl bg-white p-6 shadow-2xl">
+            <h3 id="confirm-title" className="text-lg font-bold text-slate-900">
               {confirmModal.title}
             </h3>
-            <p className="text-sm text-gray-600">{confirmModal.message}</p>
+            <p className="text-sm text-slate-700">{confirmModal.message}</p>
             <div className="flex justify-end gap-2.5 pt-2">
               <button
                 onClick={() => setConfirmModal(null)}
-                className="px-4 py-2 text-sm font-medium bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition"
+                className="rounded-lg border border-slate-500 px-4 py-2 text-sm font-semibold text-slate-800 transition hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
               >
                 Hủy
               </button>
               <button
                 onClick={confirmModal.onConfirm}
-                className={`px-4 py-2 text-sm font-medium text-white rounded-lg transition ${
+                className={`rounded-lg px-4 py-2 text-sm font-semibold text-white transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 ${
                   confirmModal.isDanger
-                    ? "bg-red-600 hover:bg-red-700"
-                    : "bg-blue-600 hover:bg-blue-700"
+                    ? "bg-rose-700 hover:bg-rose-800"
+                    : "bg-blue-700 hover:bg-blue-800"
                 }`}
               >
                 {confirmModal.confirmText}
@@ -494,14 +494,16 @@ const UserManagementPage = () => {
       {/* Toast thông báo nổi */}
       {toast && (
         <div
-          className={`fixed top-5 right-5 z-50 flex items-center gap-3 px-4 py-3 rounded-lg shadow-lg text-white text-sm font-medium ${
-            toast.type === "success" ? "bg-emerald-600" : "bg-red-600"
+          role="status"
+          className={`fixed right-4 top-4 z-50 flex max-w-[calc(100vw-2rem)] items-center gap-3 rounded-lg px-4 py-3 text-sm font-semibold text-white shadow-lg ${
+            toast.type === "success" ? "bg-emerald-700" : "bg-rose-700"
           }`}
         >
           <span>{toast.message}</span>
           <button
             onClick={() => setToast(null)}
-            className="text-white/80 hover:text-white font-bold text-base leading-none"
+            aria-label="Đóng thông báo"
+            className="text-base font-bold leading-none text-white/90 hover:text-white"
           >
             &times;
           </button>

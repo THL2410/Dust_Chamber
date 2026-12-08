@@ -62,68 +62,72 @@ const UserHistoryListModal: React.FC<UserHistoryListModalProps> = ({ userId, onC
 
     return (
         <>
-            <div className="fixed inset-0 z-40 flex items-center justify-center bg-black bg-opacity-50 backdrop-blur-sm transition-opacity">
-                <div className="bg-white rounded-xl shadow-2xl w-11/12 max-w-4xl h-[70vh] flex flex-col overflow-hidden animate-fade-in-up">
+            <div
+                className="fixed inset-0 z-40 flex items-center justify-center bg-slate-900/60 p-3 text-left backdrop-blur-sm sm:p-6"
+                onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}
+            >
+                <div role="dialog" aria-modal="true" aria-labelledby="user-history-title" className="flex max-h-full min-h-[50vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-slate-100 shadow-2xl">
 
                     {/* Header */}
-                    <div className="flex justify-between items-center px-6 py-4 border-b border-gray-200 bg-gray-50">
+                    <div className="flex items-start justify-between gap-4 border-t-4 border-t-blue-700 bg-white px-5 py-4 sm:px-6">
                         <div>
-                            <h3 className="text-xl font-bold text-gray-800">
+                            <p className="text-sm font-semibold text-blue-800">Quản lý người dùng</p>
+                            <h3 id="user-history-title" className="mt-1 text-xl font-bold text-slate-900 sm:text-2xl">
                                 Lịch sử tính toán của người dùng
                             </h3>
-                            <p className="text-sm text-gray-500 mt-1">
-                                User ID: <span className="font-semibold">{userId}</span>
+                            <p className="mt-1 text-sm text-slate-600">
+                                Mã người dùng: <span className="font-semibold text-slate-900">#{userId}</span>
                             </p>
                         </div>
                         <button
+                            type="button"
                             onClick={onClose}
-                            className="text-gray-400 hover:text-red-500 transition-colors p-2"
+                            aria-label="Đóng"
+                            className="shrink-0 rounded-lg border border-slate-500 px-3 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
                         >
-                            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-                            </svg>
+                            ✕ Đóng
                         </button>
                     </div>
 
-                    <div className="flex-1 overflow-y-auto p-6 bg-white">
+                    <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
                         {loading ? (
-                            <div className="flex justify-center items-center h-full">
-                                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
-                                <span className="ml-3 text-gray-600">Đang tải danh sách dự án...</span>
+                            <div role="status" className="flex h-full items-center justify-center gap-3 py-10">
+                                <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-100 border-t-blue-700" aria-hidden="true"></div>
+                                <span className="font-medium text-slate-700">Đang tải danh sách dự án...</span>
                             </div>
                         ) : error ? (
-                            <div className="text-center text-red-500 mt-10 font-medium">{error}</div>
+                            <div role="alert" className="mx-auto max-w-md rounded-xl border border-rose-300 bg-rose-50 p-4 text-center font-medium text-rose-900">{error}</div>
                         ) : projects.length === 0 ? (
-                            <div className="text-center text-gray-500 mt-10">Người dùng này chưa có dự án/lịch sử tính toán nào.</div>
+                            <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center text-slate-600">Người dùng này chưa có dự án/lịch sử tính toán nào.</div>
                         ) : (
-                            <div className="overflow-x-auto rounded-lg border border-gray-200">
-                                <table className="w-full text-left border-collapse">
+                            <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+                                <table className="w-full min-w-[560px] border-collapse text-left">
                                     <thead>
-                                    <tr className="bg-gray-100 text-gray-700 text-sm uppercase tracking-wider">
-                                        <th className="py-3 px-4 border-b">ID Dự án</th>
-                                        <th className="py-3 px-4 border-b">Tên dự án</th>
-                                        <th className="py-3 px-4 border-b">Chế độ</th>
-                                        <th className="py-3 px-4 border-b">Ngày tạo</th>
-                                        <th className="py-3 px-4 border-b text-center">Hành động</th>
+                                    <tr className="bg-slate-100 text-xs font-semibold text-slate-700">
+                                        <th className="px-4 py-3 border-b border-slate-200">ID Dự án</th>
+                                        <th className="px-4 py-3 border-b border-slate-200">Tên dự án</th>
+                                        <th className="px-4 py-3 border-b border-slate-200">Chế độ</th>
+                                        <th className="px-4 py-3 border-b border-slate-200">Ngày tạo</th>
+                                        <th className="px-4 py-3 border-b border-slate-200 text-center">Hành động</th>
                                     </tr>
                                     </thead>
                                     <tbody className="text-sm">
                                     {projects.map((project) => (
-                                        <tr key={project.id} className="border-b border-gray-200 hover:bg-blue-50/50 transition">
-                                            <td className="py-3 px-4 font-semibold text-gray-600">#{project.id}</td>
-                                            <td className="py-3 px-4 font-medium text-gray-900">{project.name}</td>
+                                        <tr key={project.id} className="border-b border-slate-200 transition hover:bg-slate-50">
+                                            <td className="py-3 px-4 font-semibold text-slate-700">#{project.id}</td>
+                                            <td className="py-3 px-4 font-medium text-slate-900">{project.name}</td>
                                             <td className="py-3 px-4">
-                                                    <span className="px-2 py-1 bg-blue-100 text-blue-700 rounded text-xs font-semibold">
-                                                        {project.mode}
+                                                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${project.mode === 'DESIGN' ? 'bg-indigo-100 text-indigo-900' : 'bg-blue-100 text-blue-900'}`}>
+                                                        {project.mode === 'DESIGN' ? 'Thiết kế' : project.mode === 'CHECK' ? 'Kiểm tra' : project.mode}
                                                     </span>
                                             </td>
-                                            <td className="py-3 px-4 text-gray-500">
+                                            <td className="py-3 px-4 text-slate-600">
                                                 {new Date(project.createdAt).toLocaleDateString('vi-VN')}
                                             </td>
                                             <td className="py-3 px-4 text-center">
                                                 <button
                                                     onClick={() => setSelectedProjectId(project.id)}
-                                                    className="px-4 py-1.5 bg-blue-500 text-white rounded hover:bg-blue-600 transition shadow-sm text-xs font-medium"
+                                                    className="rounded-lg bg-blue-700 px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
                                                 >
                                                     Xem chi tiết
                                                 </button>

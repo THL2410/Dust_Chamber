@@ -106,31 +106,43 @@ const EditUserModal = ({
   };
 
   const inputCls = (field: keyof UserFormData) =>
-    `w-full border rounded px-3 py-2 focus:outline-none ${
+    `w-full rounded-lg border bg-white px-3 py-2.5 text-slate-900 outline-none transition focus:ring-4 ${
       errors[field]
-        ? "border-red-500 focus:border-red-500"
-        : "border-gray-300 focus:border-blue-500"
+        ? "border-rose-600 focus:ring-rose-100"
+        : "border-slate-500 focus:border-blue-700 focus:ring-blue-100"
     }`;
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center z-50">
-      <div className="bg-white w-[600px] rounded-xl shadow-2xl p-6 relative">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/60 p-3 text-left backdrop-blur-sm sm:p-6"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="user-modal-title"
+        className="relative my-auto w-full max-w-2xl rounded-2xl border-t-4 border-t-blue-700 bg-white p-5 shadow-2xl sm:p-6"
+      >
         <button
+          type="button"
           onClick={onClose}
-          className="absolute top-4 right-4 text-gray-500 hover:text-red-500 font-bold text-xl"
+          aria-label="Đóng"
+          className="absolute right-4 top-4 rounded-lg border border-slate-500 px-3 py-1.5 text-sm font-semibold text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
         >
-          &times;
+          ✕ Đóng
         </button>
-        <h3 className="text-2xl font-bold mb-6 text-gray-800 border-b pb-2">
+        <h3 id="user-modal-title" className="mb-5 border-b border-slate-200 pb-3 pr-24 text-xl font-bold text-slate-900 sm:text-2xl">
           Chỉnh sửa thông tin
         </h3>
 
         <form onSubmit={handleSubmit} noValidate className="space-y-4">
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Họ và tên <span className="text-red-500">*</span>
+                <label className="mb-1.5 block text-sm font-semibold text-slate-800">
+                  Họ và tên <span className="text-rose-700">*</span>
                 </label>
                 <input
                   type="text"
@@ -140,12 +152,12 @@ const EditUserModal = ({
                   className={inputCls("fullName")}
                 />
                 {errors.fullName && (
-                  <p className="text-red-500 text-xs mt-1">{errors.fullName}</p>
+                  <p role="alert" className="mt-1 text-sm text-rose-700">{errors.fullName}</p>
                 )}
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Số điện thoại <span className="text-red-500">*</span>
+                <label className="mb-1.5 block text-sm font-semibold text-slate-800">
+                  Số điện thoại <span className="text-rose-700">*</span>
                 </label>
                 <input
                   type="text"
@@ -155,19 +167,19 @@ const EditUserModal = ({
                   className={inputCls("phone")}
                 />
                 {errors.phone && (
-                  <p className="text-red-500 text-xs mt-1">{errors.phone}</p>
+                  <p role="alert" className="mt-1 text-sm text-rose-700">{errors.phone}</p>
                 )}
               </div>
               {!isEditingSelf && (
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label className="mb-1.5 block text-sm font-semibold text-slate-800">
                     Phân quyền
                   </label>
                   <select
                     name="role"
                     value={formData.role}
                     onChange={handleChange}
-                    className="w-full border border-gray-300 rounded px-3 py-2 focus:border-blue-500"
+                    className="w-full rounded-lg border bg-white px-3 py-2.5 text-slate-900 outline-none transition focus:ring-4 border-slate-500 focus:border-blue-700 focus:ring-blue-100"
                   >
                     <option value="user">User</option>
                     <option value="admin">Admin</option>
@@ -178,8 +190,8 @@ const EditUserModal = ({
 
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Email <span className="text-red-500">*</span>
+                <label className="mb-1.5 block text-sm font-semibold text-slate-800">
+                  Email <span className="text-rose-700">*</span>
                 </label>
                 <input
                   type="email"
@@ -189,24 +201,24 @@ const EditUserModal = ({
                   className={inputCls("email")}
                 />
                 {errors.email && (
-                  <p className="text-red-500 text-xs mt-1">{errors.email}</p>
+                  <p role="alert" className="mt-1 text-sm text-rose-700">{errors.email}</p>
                 )}
               </div>
             </div>
           </div>
 
-          <div className="mt-8 flex justify-end space-x-3 pt-4 border-t">
+          <div className="mt-6 flex flex-wrap justify-end gap-3 border-t border-slate-200 pt-4">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 bg-gray-200 text-gray-800 rounded hover:bg-gray-300 transition"
+              className="rounded-lg border border-slate-500 px-4 py-2 font-semibold text-slate-800 transition hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
             >
               Hủy bỏ
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50 transition"
+              className="rounded-lg bg-blue-700 px-5 py-2 font-semibold text-white transition hover:bg-blue-800 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
             >
               {saving ? "Đang lưu..." : "Lưu thay đổi"}
             </button>

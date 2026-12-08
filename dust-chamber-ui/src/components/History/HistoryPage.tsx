@@ -208,10 +208,12 @@ const HistoryPage = () => {
 
     return (
         <div className="p-6 max-w-7xl mx-auto space-y-5">
-            <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-5 space-y-4">
+            <div className="space-y-4 rounded-2xl border border-slate-200 border-t-4 border-t-blue-700 bg-white p-5 shadow-sm">
                 <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                     <div className="flex items-center gap-3">
-                        <h2 className="text-xl font-bold text-gray-900">Quản lý Lịch sử</h2>
+                        <h2 className="text-xl font-bold text-slate-900 sm:text-2xl">
+                            Quản lý Lịch sử
+                        </h2>
                         <span className="px-2.5 py-0.5 text-xs font-medium bg-blue-50 text-blue-700 rounded-full border border-blue-100">
                             {totalItems} phương án
                         </span>

@@ -421,11 +421,11 @@ export class CalculationsService {
 
     const messages = {
       INCREASED:
-        'Hiệu suất tổng đã tăng so với lần tính trước.',
+        'Hiệu suất tổng đã tăng so với kết quả gốc.',
       DECREASED:
-        'Hiệu suất tổng đã giảm so với lần tính trước.',
+        'Hiệu suất tổng đã giảm so với kết quả gốc.',
       UNCHANGED:
-        'Hiệu suất tổng không thay đổi đáng kể.',
+        'Hiệu suất tổng không có sự thay đổi đáng kể.',
     };
 
     return {

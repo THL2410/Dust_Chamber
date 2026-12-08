@@ -44,6 +44,11 @@ const LoginPage = () => {
 
             sessionStorage.setItem('accessToken', token);
 
+            const user = result.user || result.data?.user;
+            if (user) {
+                sessionStorage.setItem('currentUser', JSON.stringify({ fullName: user.fullName, email: user.email }));
+            }
+
             if (role.toLowerCase() === 'admin') {
                 navigate('/users');
             } else {
@@ -58,69 +63,112 @@ const LoginPage = () => {
         }
     };
 
+    const inputCls = `w-full rounded-lg border bg-white px-3.5 py-3 text-slate-900 outline-none transition placeholder:text-slate-500 focus:ring-4 disabled:bg-slate-100 ${
+        error ? 'border-rose-600 focus:ring-rose-100' : 'border-slate-500 focus:border-blue-700 focus:ring-blue-100'
+    }`;
+
     return (
-        <div className="min-h-screen bg-gray-100 flex items-center justify-center">
-            <div className="bg-white p-8 rounded-xl shadow-lg max-w-md w-full">
-                <div className="text-center mb-8">
-                    <h2 className="text-3xl font-bold text-gray-800">Đăng Nhập</h2>
-                    <p className="text-gray-500 mt-2">Vui lòng đăng nhập để tiếp tục</p>
+        <main className="grid min-h-screen bg-gray-100 text-left lg:grid-cols-[minmax(0,1fr)_minmax(420px,800px)]">
+            <section aria-label="Giới thiệu" className="hidden flex-col justify-between bg-blue-900 p-12 text-white lg:flex">
+                <p className="text-sm font-semibold tracking-wide text-blue-100"></p>
+                <div className="max-w-2xl">
+                    <h1 className="text-4xl font-bold leading-tight">Tính toán thiết kế buồng lắng bụi</h1>
+                    <p className="mt-4 text-lg text-blue-100">
+                        Nhập thông số, xem kết quả ngay và lưu lại để so sánh các phương án.
+                    </p>
+                    <ul className="mt-8 space-y-4">
+                        {[
+                            ['1', 'Kiểm tra hoặc thiết kế', 'Hai chế độ tính cho cùng một bộ số liệu.'],
+                            ['2', 'Xem mô phỏng', 'Quan sát hạt bụi rơi hay bị khí cuốn ra ngoài.'],
+                            ['3', 'Lưu vào lịch sử', 'Mở lại, chỉnh sửa và xuất PDF bất cứ lúc nào.'],
+                        ].map(([n, title, text]) => (
+                            <li key={n} className="flex gap-4">
+                                <span aria-hidden="true" className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white text-sm font-bold text-blue-900">{n}</span>
+                                <span>
+                                    <strong className="block">{title}</strong>
+                                    <span className="text-sm text-blue-100">{text}</span>
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
                 </div>
+                <p className="text-sm text-blue-100">Dành cho sinh viên, giảng viên và kĩ sư thiết kế.</p>
+            </section>
 
-                {error && (
-                    <div className="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded text-sm">
-                        {error}
-                    </div>
-                )}
+            <section className="flex items-center justify-center p-4 sm:p-8">
+                <div className="w-full max-w-md rounded-2xl border border-slate-200 border-t-4 border-t-blue-700 bg-white p-6 shadow-sm sm:p-8">
+                    <h2 className="mt-1 text-2xl font-bold text-slate-900 sm:text-3xl lg:mt-0">Đăng nhập</h2>
+                    <p className="mt-1 text-sm text-slate-600">Dùng tài khoản được cấp để vào hệ thống.</p>
 
-                <form onSubmit={handleLogin} className="space-y-6">
-                    <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">
-                            Email
-                        </label>
-                        <input
-                            type="email"
-                            value={email}
-                            onChange={(e) => setEmail(e.target.value)}
-                            required
-                            className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
-                            placeholder="Nhập email của bạn"
-                        />
-                    </div>
-
-                    <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">
-                            Mật khẩu
-                        </label>
-                        <div className="relative">
-                            <input
-                                type={showPassword ? 'text' : 'password'}
-                                value={password}
-                                onChange={(e) => setPassword(e.target.value)}
-                                required
-                                className="w-full border border-gray-300 rounded-lg px-4 py-2 pr-12 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
-                                placeholder="••••••••"
-                            />
-                            <button
-                                type="button"
-                                onClick={() => setShowPassword((prev) => !prev)}
-                                className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-blue-600 hover:text-blue-800"
-                                tabIndex={-1}
-                            >
-                                {showPassword ? 'Ẩn' : 'Hiện'}
-                            </button>
+                    {error && (
+                        <div role="alert" className="mt-5 rounded-xl border border-rose-300 bg-rose-50 p-3 text-sm text-rose-900">
+                            <strong>Không đăng nhập được.</strong> {error}
                         </div>
-                    </div>
+                    )}
 
-                    <button
-                        type="submit"
-                        disabled={loading}
-                        className="w-full bg-blue-600 text-white font-bold py-2.5 px-4 rounded-lg hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 transition disabled:opacity-50"
-                    >
-                        {loading ? 'Đang xử lý...' : 'Đăng nhập'}
-                    </button>
-                </form>
-            </div>
-        </div>
+                    <form onSubmit={handleLogin} className="mt-6 space-y-5">
+                        <div>
+                            <label htmlFor="login-email" className="mb-1.5 block text-sm font-semibold text-slate-800">Email</label>
+                            <input
+                                id="login-email"
+                                type="email"
+                                name="email"
+                                autoComplete="username"
+                                autoFocus
+                                value={email}
+                                onChange={(e) => setEmail(e.target.value)}
+                                required
+                                disabled={loading}
+                                aria-invalid={Boolean(error)}
+                                className={inputCls}
+                                placeholder="ten@truong.edu.vn"
+                            />
+                        </div>
+
+                        <div>
+                            <label htmlFor="login-password" className="mb-1.5 block text-sm font-semibold text-slate-800">Mật khẩu</label>
+                            <div className="relative">
+                                <input
+                                    id="login-password"
+                                    type={showPassword ? 'text' : 'password'}
+                                    name="password"
+                                    autoComplete="current-password"
+                                    value={password}
+                                    onChange={(e) => setPassword(e.target.value)}
+                                    required
+                                    disabled={loading}
+                                    aria-invalid={Boolean(error)}
+                                    className={`${inputCls} pr-16`}
+                                    placeholder="Nhập mật khẩu"
+                                />
+                                <button
+                                    type="button"
+                                    onClick={() => setShowPassword((prev) => !prev)}
+                                    aria-pressed={showPassword}
+                                    aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded px-2 py-1 text-sm font-semibold text-blue-800 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+                                >
+                                    {showPassword ? 'Ẩn' : 'Hiện'}
+                                </button>
+                            </div>
+                        </div>
+
+                        <button
+                            type="submit"
+                            disabled={loading}
+                            className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-700 px-4 py-3 font-semibold text-white transition hover:bg-blue-800 disabled:cursor-wait disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+                        >
+                            {loading && <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />}
+                            {loading ? 'Đang đăng nhập...' : 'Đăng nhập'}
+                        </button>
+                    </form>
+
+                    <p className="mt-6 text-center text-sm text-slate-600">
+                        Tài khoản được cấp bởi quản trị viên.
+                    </p>
+                </div>
+            </section>
+        </main>
     );
 };
 

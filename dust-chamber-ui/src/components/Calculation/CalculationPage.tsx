@@ -769,7 +769,7 @@ export default function CalculationPage() {
                     <fieldset disabled={loading || loadingSaved || saving} className="min-w-0 space-y-5 disabled:opacity-70">
                         {loadingSaved && <p role="status" className="text-sm text-slate-700">Đang tải phương án đã lưu...</p>}
 
-                        <FormSection id="project" step={1} done={steps[0].done} title="Dự án và chế độ tính" description="Đặt tên để dễ tìm lại trong lịch sử.">
+                        <FormSection id="project" step={1} done={steps[0].done} title="Dự án và chế độ tính" description="">
                             <label htmlFor="project_name" className="mb-1.5 block text-sm font-semibold text-slate-800">
                                 Tên dự án thiết kế <span className="text-rose-700" aria-hidden="true">*</span>
                             </label>
@@ -832,7 +832,7 @@ export default function CalculationPage() {
                                 <div className={`h-full transition-all ${totalOk ? 'bg-emerald-700' : fractionTotal > 100 ? 'bg-rose-600' : 'bg-amber-600'}`} style={{ width: `${Math.min(100, Math.max(0, fractionTotal))}%` }} />
                             </div>
                             <p className="mb-4 rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-900">
-                                <strong>Mẹo:</strong> dải nằm hoàn toàn dưới {SETTLER_MIN_UM} µm không tính trong buồng lắng. Dải vắt qua mốc {SETTLER_MIN_UM} µm cần tách làm hai. Cận dưới để trống sẽ nối tiếp dải trước.
+                                <strong>Mẹo:</strong> dải nằm hoàn toàn dưới {SETTLER_MIN_UM} µm không tính trong buồng lắng. Dải vắt mốc {SETTLER_MIN_UM} µm cần tách làm hai. Cận dưới để trống sẽ nối tiếp dải trước.
                             </p>
 
                             <ol className="space-y-3">

@@ -50,17 +50,13 @@
     stroke-width: 4px;
 }
 
-/* Đường dòng khí: nét đứt chạy từ trái sang phải. Một chu kỳ nét = 25 đơn vị */
+/* Đường dòng khí: nét đứt chạy từ trái sang phải theo đường dòng (giãn ở đoạn loe, thu ở đoạn thu hẹp). Một chu kỳ nét = 25 đơn vị */
 .gas-flow {
     fill: none;
     stroke: var(--dm-accent);
     stroke-width: 3;
     stroke-dasharray: 14 11;
     animation: gas-flow-dash 1s linear infinite;
-}
-
-.gas-flow--chamber {
-    opacity: 0.35;
 }
 
 .dm-paused .gas-flow {

@@ -9,8 +9,25 @@ import './App.css';
 
 interface JwtPayload {
     role?: string;
+    email?: string;
     exp?: number;
 }
+
+const CURRENT_USER_KEY = 'currentUser';
+
+/** Họ tên và email hiển thị trên thanh điều hướng: tên lấy từ phản hồi đăng nhập (token không chứa tên), email dự phòng từ token */
+const getCurrentUser = (): { fullName: string; email: string } => {
+    let stored: { fullName?: string; email?: string };
+    try {
+        stored = JSON.parse(sessionStorage.getItem(CURRENT_USER_KEY) || '{}');
+    } catch {
+        stored = {};
+    }
+    return {
+        fullName: stored.fullName?.trim() || '',
+        email: stored.email?.trim() || parseJwt()?.email || '',
+    };
+};
 
 const parseJwt = (): JwtPayload | null => {
     const token = sessionStorage.getItem('accessToken');
@@ -60,12 +77,14 @@ const ProtectedRoute = ({ children, allowedRoles }: { children: React.ReactNode;
 const Navbar = () => {
     const location = useLocation();
     const role = getUserRole();
+    const { fullName, email } = getCurrentUser();
 
     const getNavClass = (path: string) => `app-nav__link${location.pathname === path ? ' is-active' : ''}`;
 
     const handleLogout = (e: React.MouseEvent) => {
         e.preventDefault();
         sessionStorage.removeItem('accessToken');
+        sessionStorage.removeItem(CURRENT_USER_KEY);
         window.location.replace('/login');
     };
 
@@ -84,6 +103,13 @@ const Navbar = () => {
                         <Link to="/users" className={getNavClass('/users')}>Quản lý User</Link>
                     )}
                 </div>
+
+                {(fullName || email) && (
+                    <div className="app-nav__user" aria-label="Tài khoản đang đăng nhập">
+                        {fullName && <span className="app-nav__user-name" title={fullName}>{fullName}</span>}
+                        {email && <span className="app-nav__user-email" title={email}>{email}</span>}
+                    </div>
+                )}
 
                 <button
                     onClick={handleLogout}
@@ -121,6 +147,7 @@ const MainLayout = ({ children }: { children: React.ReactNode }) => {
 
     const handleConfirmLogout = () => {
         sessionStorage.removeItem('accessToken');
+        sessionStorage.removeItem(CURRENT_USER_KEY);
         setShowExpiredModal(false);
         navigate('/login', { replace: true });
     };

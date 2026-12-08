@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { API_URL } from "../../config";
+import RequestErrorPopup from "./RequestErrorPopup";
 
 export interface AddUserFormData {
   fullName: string;
@@ -51,6 +52,7 @@ const AddUserModal = ({ onClose, onSuccess }: AddUserModalProps) => {
     Partial<Record<keyof AddUserFormData, string>>
   >({});
   const [saving, setSaving] = useState(false);
+  const [requestError, setRequestError] = useState("");
 
   const [showPassword, setShowPassword] = useState(false);
 
@@ -60,13 +62,14 @@ const AddUserModal = ({ onClose, onSuccess }: AddUserModalProps) => {
     const { name, value } = e.target;
     const field = name as keyof AddUserFormData;
     setFormData((prev) => ({ ...prev, [field]: value }));
+    setRequestError("");
     setErrors((prev) => ({
       ...prev,
       [field]: validators[field]?.(value) || "",
     }));
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     const newErrors: Partial<Record<keyof AddUserFormData, string>> = {};
     (Object.keys(validators) as Array<keyof AddUserFormData>).forEach((k) => {
@@ -77,6 +80,7 @@ const AddUserModal = ({ onClose, onSuccess }: AddUserModalProps) => {
     if (Object.keys(newErrors).length > 0) return setErrors(newErrors);
 
     setSaving(true);
+    setRequestError("");
     try {
       const res = await fetch(`${API_URL}/api/users`, {
         method: "POST",
@@ -95,7 +99,7 @@ const AddUserModal = ({ onClose, onSuccess }: AddUserModalProps) => {
       onSuccess?.();
       onClose();
     } catch (error) {
-      alert(`Thêm mới thất bại:\n${(error as Error).message}`);
+      setRequestError((error as Error).message || "Vui lòng thử lại sau.");
     } finally {
       setSaving(false);
     }
@@ -245,6 +249,13 @@ const AddUserModal = ({ onClose, onSuccess }: AddUserModalProps) => {
           </div>
         </form>
       </div>
+      {requestError && (
+        <RequestErrorPopup
+          title="Không thể tạo tài khoản"
+          message={requestError}
+          onClose={() => setRequestError("")}
+        />
+      )}
     </div>
   );
 };

@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { API_URL } from "../../config";
+import RequestErrorPopup from "./RequestErrorPopup";
 
 export interface UserFormData {
   id?: number | string;
@@ -53,6 +54,7 @@ const EditUserModal = ({
     Partial<Record<keyof UserFormData, string>>
   >({});
   const [saving, setSaving] = useState(false);
+  const [requestError, setRequestError] = useState("");
 
   const isEditingSelf =
     currentUserId !== undefined &&
@@ -64,13 +66,14 @@ const EditUserModal = ({
     const { name, value } = e.target;
     const field = name as keyof UserFormData;
     setFormData((prev) => ({ ...prev, [field]: value }));
+    setRequestError("");
     setErrors((prev) => ({
       ...prev,
       [field]: validators[field]?.(value) || "",
     }));
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     const newErrors: Partial<Record<keyof UserFormData, string>> = {};
     (Object.keys(validators) as Array<keyof UserFormData>).forEach((k) => {
@@ -81,6 +84,7 @@ const EditUserModal = ({
     if (Object.keys(newErrors).length > 0) return setErrors(newErrors);
 
     setSaving(true);
+    setRequestError("");
     try {
       const res = await fetch(`${API_URL}/api/users/${userData?.id}`, {
         method: "PATCH",
@@ -99,7 +103,7 @@ const EditUserModal = ({
       onSuccess?.();
       onClose();
     } catch (error) {
-      alert(`Cập nhật thất bại:\n${(error as Error).message}`);
+      setRequestError((error as Error).message || "Vui lòng thử lại sau.");
     } finally {
       setSaving(false);
     }
@@ -225,6 +229,13 @@ const EditUserModal = ({
           </div>
         </form>
       </div>
+      {requestError && (
+        <RequestErrorPopup
+          title="Không thể cập nhật thông tin"
+          message={requestError}
+          onClose={() => setRequestError("")}
+        />
+      )}
     </div>
   );
 };

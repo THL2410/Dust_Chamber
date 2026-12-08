@@ -19,9 +19,36 @@ export interface DetailResponse {
     fractions?: FractionData[];
 }
 
+const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700';
+
+const MODE_LABEL: Record<string, string> = { CHECK: 'Kiểm tra', DESIGN: 'Thiết kế' };
+
+/** Nhãn chế độ: khác nhau cả về chữ lẫn màu, không chỉ dựa vào màu */
+export const ModeBadge = ({ mode }: { mode?: string }) => (
+    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${mode === 'DESIGN' ? 'bg-indigo-100 text-indigo-900' : 'bg-blue-100 text-blue-900'}`}>
+        {MODE_LABEL[mode ?? ''] ?? mode ?? '—'}
+        {mode && <span className="ml-1 font-normal opacity-80">({mode})</span>}
+    </span>
+);
+
+const NoData = () => <span className="text-sm italic text-slate-600">{NO_DATA}</span>;
+
+type Grouped<T> = T & { group: string };
+
+/** Gom các dòng theo nhóm, giữ nguyên thứ tự xuất hiện */
+function groupFields<T extends { group: string }>(fields: T[]): [string, T[]][] {
+    const map = new Map<string, T[]>();
+    for (const f of fields) map.set(f.group, [...(map.get(f.group) ?? []), f]);
+    return [...map.entries()];
+}
+
+const GroupTitle = ({ children }: { children: string }) => (
+    <h4 className="mb-2 text-sm font-bold text-slate-900">{children}</h4>
+);
+
 const fixedOrNoData = (value: string | number | null | undefined, digits: number, suffix = '') =>
     value === null || value === undefined
-        ? <span className="text-xs italic text-gray-400">{NO_DATA}</span>
+        ? <span className="text-xs italic text-slate-600">{NO_DATA}</span>
         : `${Number(value).toFixed(digits)}${suffix}`;
 
 const formatNumber = (val: number | string | boolean) =>
@@ -37,9 +64,10 @@ const InputSection = ({
     data?: Record<string, number | string | null>;
     isExporting?: boolean;
 }) => {
-    if (!data) return <div className="p-4 text-center text-gray-500">Không có dữ liệu thông số đầu vào.</div>;
+    if (!data) return <div className="p-4 text-center text-slate-600">Không có dữ liệu thông số đầu vào.</div>;
 
-    const fields = [
+    const inputGroup = (i: number) => (i < 4 ? 'Khí và bụi' : i < 8 ? 'Buồng lắng' : 'Thông số nâng cao');
+    const fields: Grouped<{ label: string; value: number | string | null | undefined; unit: string; showWhenNull?: boolean }>[] = [
         { label: 'Lưu lượng khí (Q)', value: data.flow_rate_m3_h, unit: 'm³/h' },
         { label: 'Nhiệt độ (T)', value: data.temperature_c, unit: '°C' },
         { label: 'Nồng độ bụi vào (Cb)', value: data.dust_concentration_g_m3, unit: 'g/m³', showWhenNull: true },
@@ -58,7 +86,7 @@ const InputSection = ({
         { label: 'Tổng hệ số trở lực cục bộ', value: data.local_resistance_sum, unit: '-' },
         { label: 'Tổn thất áp suất của thiết bị lọc bụi', value: data.chamber_pressure_drop_pa, unit: 'Pa' },
         { label: 'Hiệu suất quạt', value: data.fan_efficiency, unit: '-' },
-    ].filter((f) => f.value !== undefined && (f.value !== null || 'showWhenNull' in f));
+    ].map((f, i) => ({ ...f, group: inputGroup(i) })).filter((f) => f.value !== undefined && (f.value !== null || 'showWhenNull' in f));
 
     if (isExporting) {
         return (
@@ -80,7 +108,7 @@ const InputSection = ({
                                 {field.value === null ? (
                                     <span className="italic text-gray-400 font-normal">{NO_DATA}</span>
                                 ) : (
-                                    formatNumber(field.value)
+                                    formatNumber(field.value!)
                                 )}
                             </td>
                             <td className="border border-gray-300 py-1.5 px-3 text-center text-gray-600">{field.unit}</td>
@@ -92,19 +120,26 @@ const InputSection = ({
     }
 
     return (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {fields.map((field, idx) => (
-                <div key={idx} className="flex justify-between items-center p-3 bg-gray-50 rounded-lg border border-gray-100">
-                    <span className="text-gray-600 font-medium text-sm">{field.label}</span>
-                    {field.value === null ? (
-                        <span className="text-sm italic text-gray-400">{NO_DATA}</span>
-                    ) : (
-                        <span className="text-gray-900 font-semibold">
-                            {formatNumber(field.value)}
-                            {field.unit !== '-' && <span className="text-xs text-gray-500 ml-1">{field.unit}</span>}
-                        </span>
-                    )}
-                </div>
+        <div className="space-y-5">
+            {groupFields(fields).map(([group, items]) => (
+                <section key={group} aria-label={group}>
+                    <GroupTitle>{group}</GroupTitle>
+                    <dl className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        {items.map((field) => (
+                            <div key={field.label} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3">
+                                <dt className="text-sm text-slate-700">{field.label}</dt>
+                                <dd className="shrink-0 text-right">
+                                    {field.value === null ? <NoData /> : (
+                                        <>
+                                            <span className="font-bold tabular-nums text-slate-900">{formatNumber(field.value!)}</span>
+                                            {field.unit !== '-' && <span className="ml-1 text-xs text-slate-600">{field.unit}</span>}
+                                        </>
+                                    )}
+                                </dd>
+                            </div>
+                        ))}
+                    </dl>
+                </section>
             ))}
         </div>
     );
@@ -120,9 +155,11 @@ const ResultSection = ({
     data?: Record<string, number | string | boolean | null>;
     isExporting?: boolean;
 }) => {
-    if (!data) return <div className="p-4 text-center text-gray-500">Không có dữ liệu kết quả.</div>;
+    if (!data) return <div className="p-4 text-center text-slate-600">Không có dữ liệu kết quả.</div>;
 
-    const fields = [
+    const resultGroup = (i: number) =>
+        i < 4 || i === 17 ? 'Kết quả chính' : i < 7 ? 'Kích thước buồng' : i < 17 ? 'Vận tốc và cỡ hạt' : i < 28 ? 'Cân bằng khí và bụi' : 'Ống dẫn và quạt';
+    const fields: Grouped<{ label: string; value: number | string | boolean | null | undefined; unit: string; highlight?: boolean }>[] = [
         { label: 'Hiệu suất tổng (η)', value: data.eta_total_percent, unit: '%', highlight: true },
         { label: "Nồng độ bụi sau lọc (Cb')", value: data.cb_out_mg_m3, unit: 'mg/m³', highlight: true },
         { label: 'Công suất quạt (N)', value: data.fan_power_kw, unit: 'kW', highlight: true },
@@ -158,7 +195,7 @@ const ResultSection = ({
         { label: 'Áp suất động (Pđ)', value: data.p_dynamic_pa, unit: 'Pa' },
         { label: 'Tổn thất áp suất cục bộ', value: data.p_local_pa, unit: 'Pa' },
         { label: 'Tổn thất áp suất trong ống', value: data.dp_pipe_pa, unit: 'Pa' },
-    ].filter((f) => f.value !== undefined);
+    ].map((f, i) => ({ ...f, group: resultGroup(i) })).filter((f) => f.value !== undefined);
 
     if (isExporting) {
         return (
@@ -180,7 +217,7 @@ const ResultSection = ({
                                 {field.value === null ? (
                                     <span className="italic text-gray-400 font-normal">{NO_DATA}</span>
                                 ) : (
-                                    formatNumber(field.value)
+                                    formatNumber(field.value!)
                                 )}
                             </td>
                             <td className="border border-gray-300 py-1.5 px-3 text-center text-gray-600 font-normal">{field.unit}</td>
@@ -191,20 +228,41 @@ const ResultSection = ({
         );
     }
 
+    const order = ['Kết quả chính', 'Kích thước buồng', 'Vận tốc và cỡ hạt', 'Cân bằng khí và bụi', 'Ống dẫn và quạt'];
+    const groups = groupFields(fields).sort((x, y) => order.indexOf(x[0]) - order.indexOf(y[0]));
+
     return (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {fields.map((field, idx) => (
-                <div key={idx} className="flex justify-between items-center p-3 bg-green-50 rounded-lg border border-green-100">
-                    <span className="text-gray-700 font-medium text-sm">{field.label}</span>
-                    {field.value === null ? (
-                        <span className="text-sm italic text-gray-400">{NO_DATA}</span>
-                    ) : (
-                        <span className="text-green-700 font-bold">
-                            {formatNumber(field.value)}
-                            {field.unit !== '-' && <span className="text-xs text-green-600 ml-1">{field.unit}</span>}
-                        </span>
-                    )}
-                </div>
+        <div className="space-y-5">
+            {groups.map(([group, items]) => (
+                <section key={group} aria-label={group}>
+                    <GroupTitle>{group}</GroupTitle>
+                    <dl className={group === 'Kết quả chính' ? 'grid grid-cols-2 gap-2 lg:grid-cols-3' : 'grid grid-cols-1 gap-2 sm:grid-cols-2'}>
+                        {items.map((field) => {
+                            const isVerdict = field.label === 'Kết quả giữ lại hạt';
+                            const big = group === 'Kết quả chính';
+                            return (
+                                <div
+                                    key={field.label}
+                                    className={`rounded-xl border p-3 ${big ? 'border-blue-300 bg-blue-50' : 'border-slate-200 bg-white'} ${!big ? 'flex items-center justify-between gap-3' : ''}`}
+                                >
+                                    <dt className={`text-sm ${big ? 'text-blue-900' : 'text-slate-700'}`}>{field.label}</dt>
+                                    <dd className={big ? 'mt-1' : 'shrink-0 text-right'}>
+                                        {field.value === null ? <NoData /> : isVerdict ? (
+                                            <span className={`rounded-full px-2.5 py-0.5 text-sm font-semibold ${data.is_retained ? 'bg-emerald-100 text-emerald-900' : 'bg-rose-100 text-rose-900'}`}>
+                                                {data.is_retained ? '✓ Đạt' : '✕ Không đạt'}
+                                            </span>
+                                        ) : (
+                                            <>
+                                                <span className={`font-bold tabular-nums text-slate-900 ${big ? 'text-2xl' : ''}`}>{formatNumber(field.value!)}</span>
+                                                {field.unit !== '-' && <span className="ml-1 text-xs text-slate-600">{field.unit}</span>}
+                                            </>
+                                        )}
+                                    </dd>
+                                </div>
+                            );
+                        })}
+                    </dl>
+                </section>
             ))}
         </div>
     );
@@ -221,7 +279,7 @@ const FractionSection = ({
     isExporting?: boolean;
 }) => {
     if (!fractions || fractions.length === 0) {
-        return <div className="p-4 text-center text-gray-500">Không có dữ liệu dải bụi.</div>;
+        return <div className="p-4 text-center text-slate-600">Không có dữ liệu dải bụi.</div>;
     }
 
     const translateRegime = (regime?: string | number | null) => {
@@ -234,9 +292,9 @@ const FractionSection = ({
             }
         }
         switch (String(regime)) {
-            case 'FULL': return <span className="text-green-600 font-semibold">Hoàn toàn</span>;
-            case 'PARTIAL': return <span className="text-yellow-600 font-semibold">Một phần</span>;
-            case 'OTHER_DEVICE': return <span className="text-red-500 font-semibold">Cần thiết bị khác</span>;
+            case 'FULL': return <span className="whitespace-nowrap rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-900">✓ Hoàn toàn</span>;
+            case 'PARTIAL': return <span className="whitespace-nowrap rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-900">◐ Một phần</span>;
+            case 'OTHER_DEVICE': return <span className="whitespace-nowrap rounded-full bg-slate-200 px-2.5 py-0.5 text-xs font-semibold text-slate-800">↗ Thiết bị khác</span>;
             default: return regime || '-';
         }
     };
@@ -280,44 +338,59 @@ const FractionSection = ({
         );
     }
 
+    const total = fractions.reduce((sum, f) => sum + Number(f.mass_percent || 0), 0);
+    const th = 'px-3 py-3 font-semibold';
     return (
-        <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse min-w-[800px]">
-                <thead>
-                    <tr className="bg-amber-100 text-amber-800 text-xs uppercase tracking-wider">
-                        <th className="py-3 px-4 border-b">Kích thước hạt (µm)</th>
-                        <th className="py-3 px-4 border-b">% Khối lượng</th>
-                        <th className="py-3 px-4 border-b">d đại diện (µm)</th>
-                        <th className="py-3 px-4 border-b">Tốc độ lắng (m/s)</th>
-                        <th className="py-3 px-4 border-b">Hiệu suất (%)</th>
-                        <th className="py-3 px-4 border-b">C bụi vào (g/m³)</th>
-                        <th className="py-3 px-4 border-b">C bụi ra (g/m³)</th>
-                        <th className="py-3 px-4 border-b text-center">Chế độ</th>
-                        <th className="py-3 px-4 border-b">TB Đề xuất</th>
-                    </tr>
-                </thead>
-                <tbody className="text-sm">
-                    {fractions.map((f, index) => (
-                        <tr key={index} className="border-b border-gray-200 hover:bg-amber-50/50">
-                            <td className="py-3 px-4 font-medium text-gray-800">
-                                {f.d_from_um} – {f.d_to_um ?? '∞'}
-                            </td>
-                            <td className="py-3 px-4">{Number(f.mass_percent).toFixed(2)}%</td>
-                            <td className="py-3 px-4">{fixedOrNoData(f.result?.d_rep_um, 2)}</td>
-                            <td className="py-3 px-4">{fixedOrNoData(f.result?.settling_velocity_m_s, 4)}</td>
-                            <td className="py-3 px-4 font-semibold text-green-600">{fixedOrNoData(f.result?.efficiency_percent, 2, '%')}</td>
-                            <td className="py-3 px-4">{fixedOrNoData(f.result?.inlet_conc_g_m3, 4)}</td>
-                            <td className="py-3 px-4">{fixedOrNoData(f.result?.outlet_conc_g_m3, 4)}</td>
-                            <td className="py-3 px-4 text-center">{translateRegime(f.result?.regime)}</td>
-                            <td className="py-3 px-4 text-xs">
-                                {f.collectors && f.collectors.length > 0
-                                    ? f.collectors.map((c) => c.name).join(', ')
-                                    : '-'}
-                            </td>
+        <div>
+            <p className="mb-3 text-sm text-slate-700">
+                {fractions.length} dải hạt · tổng khối lượng <strong className="text-slate-900">{formatNumber(Number(total.toFixed(2)))} %</strong>
+            </p>
+            <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+                <table className="w-full min-w-[820px] text-left text-sm text-slate-900">
+                    <thead className="bg-slate-100 text-xs text-slate-700">
+                        <tr>
+                            <th className={th}>Cỡ hạt (µm)</th>
+                            <th className={`${th} text-right`}>% KL</th>
+                            <th className={`${th} text-right`}>d đại diện</th>
+                            <th className={`${th} text-right`}>v lắng (m/s)</th>
+                            <th className={`${th} min-w-40`}>Hiệu suất</th>
+                            <th className={`${th} text-right`}>C vào (g/m³)</th>
+                            <th className={`${th} text-right`}>C ra (g/m³)</th>
+                            <th className={th}>Phân loại</th>
+                            <th className={th}>Thiết bị đề xuất</th>
                         </tr>
-                    ))}
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody className="divide-y divide-slate-200 tabular-nums">
+                        {fractions.map((f, index) => {
+                            const eta = f.result?.efficiency_percent;
+                            return (
+                                <tr key={index}>
+                                    <td className="px-3 py-3 font-semibold">{f.d_from_um} – {f.d_to_um ?? '∞'}</td>
+                                    <td className="px-3 py-3 text-right">{Number(f.mass_percent).toFixed(2)}</td>
+                                    <td className="px-3 py-3 text-right">{fixedOrNoData(f.result?.d_rep_um, 2)}</td>
+                                    <td className="px-3 py-3 text-right">{fixedOrNoData(f.result?.settling_velocity_m_s, 4)}</td>
+                                    <td className="px-3 py-3">
+                                        {eta == null ? <span className="text-xs italic text-slate-600">{NO_DATA}</span> : (
+                                            <div className="flex items-center gap-2">
+                                                <div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-200" aria-hidden="true">
+                                                    <div className="h-full bg-blue-700" style={{ width: `${Math.min(100, Math.max(0, Number(eta)))}%` }} />
+                                                </div>
+                                                <span className="w-14 text-right font-semibold">{Number(eta).toFixed(1)}%</span>
+                                            </div>
+                                        )}
+                                    </td>
+                                    <td className="px-3 py-3 text-right">{fixedOrNoData(f.result?.inlet_conc_g_m3, 4)}</td>
+                                    <td className="px-3 py-3 text-right">{fixedOrNoData(f.result?.outlet_conc_g_m3, 4)}</td>
+                                    <td className="px-3 py-3">{translateRegime(f.result?.regime)}</td>
+                                    <td className="px-3 py-3 text-xs text-slate-700">
+                                        {f.collectors && f.collectors.length > 0 ? f.collectors.map((c) => c.name).join(', ') : '-'}
+                                    </td>
+                                </tr>
+                            );
+                        })}
+                    </tbody>
+                </table>
+            </div>
         </div>
     );
 };
@@ -333,12 +406,26 @@ const HistoryDetailModal: React.FC<HistoryDetailModalProps> = ({ id, initialTab 
     const [data, setData] = useState<DetailResponse | null>(null);
     const [loading, setLoading] = useState(true);
     const [isExporting, setIsExporting] = useState(false);
+    const [failed, setFailed] = useState(false);
+    const [reload, setReload] = useState(0);
+
+    useEffect(() => {
+        const previousOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
+        window.addEventListener('keydown', onKey);
+        return () => {
+            document.body.style.overflow = previousOverflow;
+            window.removeEventListener('keydown', onKey);
+        };
+    }, [onClose]);
 
     useEffect(() => {
         if (!id) return;
 
         const fetchDetail = async () => {
             setLoading(true);
+            setFailed(false);
             try {
                 const token = sessionStorage.getItem('accessToken');
                 const response = await fetch(`${API_URL}/api/history/${id}`, {
@@ -350,13 +437,14 @@ const HistoryDetailModal: React.FC<HistoryDetailModalProps> = ({ id, initialTab 
                 setData(result);
             } catch (error) {
                 console.error(error);
+                setFailed(true);
             } finally {
                 setLoading(false);
             }
         };
 
         fetchDetail();
-    }, [id]);
+    }, [id, reload]);
 
     const handleExportPDF = () => {
         setIsExporting(true);
@@ -427,73 +515,108 @@ const HistoryDetailModal: React.FC<HistoryDetailModalProps> = ({ id, initialTab 
         fraction: 'BẢNG PHÂN BỐ VÀ HIỆU SUẤT THEO DẢI BỤI',
     };
 
+    const tabs = [
+        { key: 'input', label: 'Thông số đầu vào' },
+        { key: 'result', label: 'Kết quả tính toán' },
+        { key: 'fraction', label: 'Dải bụi' },
+    ] as const;
+
+    const onTabKey = (event: React.KeyboardEvent) => {
+        const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+        if (!step) return;
+        event.preventDefault();
+        const next = tabs[(tabs.findIndex((t) => t.key === activeTab) + step + tabs.length) % tabs.length].key;
+        setActiveTab(next);
+        document.getElementById(`history-tab-${next}`)?.focus();
+    };
+
+    const etaTotal = data?.result?.eta_total_percent;
+    const summary = [
+        { label: 'Hiệu suất tổng', value: etaTotal, unit: '%' },
+        { label: 'Cỡ hạt nhỏ nhất giữ 100 %', value: data?.result?.d_min_calc_um, unit: 'µm' },
+        { label: 'Công suất quạt', value: data?.result?.fan_power_kw, unit: 'kW' },
+    ];
+
     return (
-        <div className={`fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 backdrop-blur-sm transition-opacity ${isExporting ? 'overflow-y-auto items-start py-10' : ''}`}>
-            <div className={`bg-white rounded-xl shadow-2xl w-11/12 max-w-5xl flex flex-col transition-all ${isExporting ? 'h-auto' : 'h-[85vh] overflow-hidden animate-fade-in-up'}`}>
-
+        <div
+            className={`fixed inset-0 z-50 flex justify-center bg-slate-900/60 text-left backdrop-blur-sm ${isExporting ? 'items-start overflow-y-auto py-10' : 'items-center p-3 sm:p-6'}`}
+            onMouseDown={(event) => { if (!isExporting && event.target === event.currentTarget) onClose(); }}
+        >
+            <div
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="history-detail-title"
+                className={`flex w-full max-w-5xl flex-col bg-gray-100 shadow-2xl ${isExporting ? 'h-auto rounded-none' : 'max-h-full overflow-hidden rounded-2xl'}`}
+            >
                 {!isExporting && (
-                    <div className="flex justify-between items-center px-6 py-4 border-b border-gray-200 bg-gray-50">
-                        <div>
-                            <h3 className="text-xl font-bold text-gray-800">
-                                {data?.project?.name || 'Chi tiết dự án'}
-                            </h3>
-                            <p className="text-sm text-gray-500 mt-1">
-                                Mã dự án: #{id} | Chế độ: <span className="font-semibold text-blue-600">{data?.project?.mode}</span>
-                            </p>
+                    <header className="border-t-4 border-t-blue-700 bg-white px-5 py-4 sm:px-6">
+                        <div className="flex items-start justify-between gap-4">
+                            <div className="min-w-0">
+                                <p className="text-sm font-semibold text-blue-800">Chi tiết phương án #{id}</p>
+                                <h3 id="history-detail-title" className="mt-1 break-words text-xl font-bold text-slate-900 sm:text-2xl">
+                                    {data?.project?.name || 'Chi tiết dự án'}
+                                </h3>
+                                <div className="mt-2"><ModeBadge mode={data?.project?.mode} /></div>
+                            </div>
+                            <div className="flex shrink-0 items-center gap-2">
+                                <button
+                                    type="button"
+                                    onClick={handleExportPDF}
+                                    disabled={loading || !data}
+                                    className={`rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50 ${focusRing}`}
+                                >
+                                    Xuất PDF
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={onClose}
+                                    aria-label="Đóng chi tiết"
+                                    className={`rounded-lg border border-slate-500 px-3 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-100 ${focusRing}`}
+                                >
+                                    ✕ Đóng
+                                </button>
+                            </div>
                         </div>
-                        <div className="flex space-x-3 items-center">
-                            <button
-                                onClick={handleExportPDF}
-                                disabled={loading || !data}
-                                className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded hover:bg-blue-700 transition flex items-center shadow-sm disabled:opacity-50"
-                            >
-                                <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                                </svg>
-                                Xuất PDF
-                            </button>
-                            <button
-                                onClick={onClose}
-                                className="text-gray-400 hover:text-red-500 transition-colors p-2 bg-gray-100 rounded"
-                            >
-                                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-                                </svg>
-                            </button>
+
+                        {data && (
+                            <dl className="mt-4 grid grid-cols-3 gap-2">
+                                {summary.map((item) => (
+                                    <div key={item.label} className="rounded-xl border border-slate-200 bg-slate-50 p-2.5 sm:p-3">
+                                        <dt className="text-xs font-medium text-slate-600">{item.label}</dt>
+                                        <dd className="mt-0.5">
+                                            {item.value == null ? <NoData /> : (
+                                                <>
+                                                    <span className="text-lg font-bold tabular-nums text-slate-900 sm:text-xl">{formatNumber(Number(item.value))}</span>
+                                                    <span className="ml-1 text-xs text-slate-600">{item.unit}</span>
+                                                </>
+                                            )}
+                                        </dd>
+                                    </div>
+                                ))}
+                            </dl>
+                        )}
+
+                        <div role="tablist" aria-label="Nhóm thông tin" onKeyDown={onTabKey} className="mt-4 grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1">
+                            {tabs.map((tab) => (
+                                <button
+                                    key={tab.key}
+                                    id={`history-tab-${tab.key}`}
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={activeTab === tab.key}
+                                    aria-controls="pdf-content"
+                                    tabIndex={activeTab === tab.key ? 0 : -1}
+                                    onClick={() => setActiveTab(tab.key)}
+                                    className={`rounded-lg px-2 py-2 text-sm font-semibold ${activeTab === tab.key ? 'bg-white text-blue-800 shadow-sm' : 'text-slate-700 hover:bg-slate-200'} ${focusRing}`}
+                                >
+                                    {tab.label}
+                                </button>
+                            ))}
                         </div>
-                    </div>
+                    </header>
                 )}
 
-                {!isExporting && (
-                    <div className="flex px-6 border-b border-gray-200 bg-white">
-                        <button
-                            onClick={() => setActiveTab('input')}
-                            className={`py-3 px-5 font-semibold text-sm border-b-2 transition-colors ${
-                                activeTab === 'input' ? 'border-indigo-500 text-indigo-600' : 'border-transparent text-gray-500 hover:text-gray-700'
-                            }`}
-                        >
-                            📥 THÔNG SỐ ĐẦU VÀO
-                        </button>
-                        <button
-                            onClick={() => setActiveTab('result')}
-                            className={`py-3 px-5 font-semibold text-sm border-b-2 transition-colors ${
-                                activeTab === 'result' ? 'border-emerald-500 text-emerald-600' : 'border-transparent text-gray-500 hover:text-gray-700'
-                            }`}
-                        >
-                            📊 KẾT QUẢ TÍNH TOÁN
-                        </button>
-                        <button
-                            onClick={() => setActiveTab('fraction')}
-                            className={`py-3 px-5 font-semibold text-sm border-b-2 transition-colors ${
-                                activeTab === 'fraction' ? 'border-amber-500 text-amber-600' : 'border-transparent text-gray-500 hover:text-gray-700'
-                            }`}
-                        >
-                            🌫️ KẾT QUẢ DẢI BỤI
-                        </button>
-                    </div>
-                )}
-
-                <div id="pdf-content" className={`bg-white box-border ${isExporting ? 'h-auto p-8 select-none' : 'flex-1 overflow-y-auto'}`}>
+                <div id="pdf-content" role={isExporting ? undefined : 'tabpanel'} aria-labelledby={`history-tab-${activeTab}`} className={`box-border ${isExporting ? 'h-auto bg-white p-8 select-none' : 'min-h-0 flex-1 overflow-y-auto bg-gray-100'}`}>
                     {isExporting && data && (
                         <div className="mb-5 pb-3 border-b-2 border-gray-800">
                             <div className="flex justify-between items-start gap-4">
@@ -518,14 +641,23 @@ const HistoryDetailModal: React.FC<HistoryDetailModalProps> = ({ id, initialTab 
                         </div>
                     )}
 
-                    <div className={isExporting ? '' : 'p-6'}>
+                    <div className={isExporting ? '' : 'p-4 sm:p-6'}>
                         {loading ? (
-                            <div className="flex justify-center items-center h-full">
-                                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
-                                <span className="ml-3 text-gray-600">Đang tải dữ liệu...</span>
+                            <div role="status" className="flex items-center justify-center gap-3 py-16">
+                                <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-100 border-t-blue-700" aria-hidden="true" />
+                                <span className="font-medium text-slate-700">Đang tải dữ liệu...</span>
                             </div>
-                        ) : !data ? (
-                            <div className="text-center text-red-500 mt-10">Không tìm thấy dữ liệu cho dự án này.</div>
+                        ) : failed || !data ? (
+                            <div role="alert" className="mx-auto max-w-md rounded-xl border border-rose-300 bg-rose-50 p-5 text-center text-rose-900">
+                                <p className="font-semibold">Không tải được dữ liệu của phương án này.</p>
+                                <button
+                                    type="button"
+                                    onClick={() => setReload((n) => n + 1)}
+                                    className={`mt-3 rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 ${focusRing}`}
+                                >
+                                    Thử lại
+                                </button>
+                            </div>
                         ) : (
                             <div>
                                 {activeTab === 'input' && <InputSection data={data.input} isExporting={isExporting} />}
@@ -543,16 +675,6 @@ const HistoryDetailModal: React.FC<HistoryDetailModalProps> = ({ id, initialTab 
                     )}
                 </div>
 
-                {!isExporting && (
-                    <div className="px-6 py-4 border-t border-gray-200 bg-gray-50 flex justify-end">
-                        <button
-                            onClick={onClose}
-                            className="px-6 py-2 bg-gray-200 text-gray-800 font-medium rounded hover:bg-gray-300 transition"
-                        >
-                            Đóng
-                        </button>
-                    </div>
-                )}
             </div>
         </div>
     );

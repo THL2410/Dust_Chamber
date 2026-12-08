@@ -1,0 +1,25 @@
+<Window x:Class="DustChamberApp.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+        Title="Dust Chamber - Thiết kế buồng lắng bụi"
+        Width="1280" Height="800"
+        WindowStartupLocation="CenterScreen"
+        Loaded="Window_Loaded"
+        Closing="Window_Closing">
+    <Grid>
+        <wv2:WebView2 x:Name="Web" Visibility="Collapsed" />
+
+        <StackPanel x:Name="LoadingPanel"
+                    VerticalAlignment="Center" HorizontalAlignment="Center"
+                    Width="520">
+            <TextBlock Text="Dust Chamber" FontSize="28" FontWeight="SemiBold"
+                       HorizontalAlignment="Center" Margin="0,0,0,16" />
+            <ProgressBar IsIndeterminate="True" Height="6" Margin="0,0,0,12" />
+            <TextBlock x:Name="StatusText" Text="Đang khởi động..."
+                       TextWrapping="Wrap" TextAlignment="Center" />
+            <TextBlock x:Name="LogHint" Visibility="Collapsed" Margin="0,12,0,0"
+                       TextWrapping="Wrap" TextAlignment="Center" Foreground="Firebrick" />
+        </StackPanel>
+    </Grid>
+</Window>

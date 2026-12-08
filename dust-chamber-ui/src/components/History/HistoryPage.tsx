@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import HistoryDetailModal from './HistoryDetailModal';
+import HistoryDetailModal, { ModeBadge } from './HistoryDetailModal';
 import { API_URL } from '../../config';
 
 export interface HistoryItem {
@@ -8,6 +8,7 @@ export interface HistoryItem {
     userId?: number | string;
     ownerName?: string;
     name: string;
+    mode?: 'CHECK' | 'DESIGN' | string;
     createdAt?: string;
     created_at?: string;
     updatedAt?: string;
@@ -324,6 +325,7 @@ const HistoryPage = () => {
                             <tr className="bg-gray-50/80 border-b border-gray-200 text-gray-500 uppercase text-xs font-semibold tracking-wider">
                                 <th className="py-3.5 px-4 w-12 text-center">STT</th>
                                 <th className="py-3.5 px-4">Dự án & Chủ sở hữu</th>
+                                <th className="py-3.5 px-4 whitespace-nowrap">Chế độ</th>
                                 <th className="py-3.5 px-4 whitespace-nowrap">Ngày tạo</th>
                                 <th className="py-3.5 px-4 whitespace-nowrap">Cập nhật lần cuối</th>
                                 <th className="py-3.5 px-4 text-center">Xem chi tiết</th>
@@ -333,13 +335,13 @@ const HistoryPage = () => {
                         <tbody className="divide-y divide-gray-100 text-sm">
                             {loading ? (
                                 <tr>
-                                    <td colSpan={6} className="text-center py-12 text-gray-500">
+                                    <td colSpan={7} className="text-center py-12 text-gray-500">
                                         Đang tải dữ liệu...
                                     </td>
                                 </tr>
                             ) : histories.length === 0 ? (
                                 <tr>
-                                    <td colSpan={6} className="text-center py-12 text-gray-500">
+                                    <td colSpan={7} className="text-center py-12 text-gray-500">
                                         Không tìm thấy phương án nào phù hợp.
                                     </td>
                                 </tr>
@@ -357,6 +359,10 @@ const HistoryPage = () => {
                                             </div>
                                         </td>
 
+                                        <td className="py-3.5 px-4 whitespace-nowrap">
+                                            <ModeBadge mode={item.mode} />
+                                        </td>
+
                                         <td className="py-3.5 px-4 text-gray-600 whitespace-nowrap text-xs">
                                             {formatDate(item.createdAt || item.created_at)}
                                         </td>
@@ -369,19 +375,19 @@ const HistoryPage = () => {
                                             <div className="flex items-center justify-center gap-1.5">
                                                 <button
                                                     onClick={() => handleOpenDetail(item.id, 'input')}
-                                                    className="px-2.5 py-1 rounded-md text-xs font-medium bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition"
+                                                    className="px-2.5 py-1 rounded-md text-xs font-medium bg-blue-50 text-blue-800 hover:bg-blue-100 transition"
                                                 >
                                                     Đầu vào
                                                 </button>
                                                 <button
                                                     onClick={() => handleOpenDetail(item.id, 'result')}
-                                                    className="px-2.5 py-1 rounded-md text-xs font-medium bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition"
+                                                    className="px-2.5 py-1 rounded-md text-xs font-medium bg-blue-50 text-blue-800 hover:bg-blue-100 transition"
                                                 >
                                                     Kết quả
                                                 </button>
                                                 <button
                                                     onClick={() => handleOpenDetail(item.id, 'fraction')}
-                                                    className="px-2.5 py-1 rounded-md text-xs font-medium bg-amber-50 text-amber-700 hover:bg-amber-100 transition"
+                                                    className="px-2.5 py-1 rounded-md text-xs font-medium bg-blue-50 text-blue-800 hover:bg-blue-100 transition"
                                                 >
                                                     Dải bụi
                                                 </button>
